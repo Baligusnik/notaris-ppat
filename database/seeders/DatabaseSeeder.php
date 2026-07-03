@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             OfficeServiceSeeder::class,
+            DefaultUserSeeder::class,
         ]);
     }
 }
