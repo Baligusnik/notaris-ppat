@@ -5,7 +5,7 @@
     $initials = collect(explode(' ', trim($notaryName)))->filter()->take(2)->map(fn($p) => mb_substr($p, 0, 1))->implode('') ?: 'N';
     $statusLabels = ['submitted'=>'Diajukan','in_process'=>'Dalam Proses','waiting_document'=>'Menunggu Dokumen','completed'=>'Selesai','cancelled'=>'Dibatalkan'];
     $appointmentLabels = ['requested'=>'Menunggu ACC','approved'=>'Disetujui','rejected'=>'Ditolak','rescheduled'=>'Dijadwalkan Ulang','cancelled'=>'Dibatalkan'];
-    $staffLabels = ['pending'=>'Menunggu ACC','active'=>'Aktif','blocked'=>'Diblokir','resigned'=>'Resign'];
+    $staffLabels = ['pending'=>'Menunggu ACC','active'=>'Aktif','rejected'=>'Ditolak','inactive'=>'Tidak Aktif','blocked'=>'Diblokir','resigned'=>'Resign'];
     $formatDate = fn($date) => $date ? \Carbon\Carbon::parse($date)->translatedFormat('d F Y') : '-';
     $formatTime = fn($time) => $time ? \Carbon\Carbon::parse($time)->format('H:i') . ' WITA' : '-';
     $weekStart = now()->startOfWeek();

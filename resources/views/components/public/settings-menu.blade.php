@@ -18,7 +18,7 @@
 
         <div class="settings-group">
             <label data-i18n="settings.auth">Login / Logout</label>
-            <button type="button" class="outline-btn" data-auth-btn>Login</button>
+            <a href="{{ route('login') }}" class="outline-btn" data-auth-link>Login</a>
             <small data-i18n="settings.loginNote">Login admin akan tersedia di dashboard notaris.</small>
         </div>
 

@@ -13,8 +13,6 @@
 <body>
     <x-public.header />
     <x-public.settings-menu />
-    <x-public.login-modal />
-    <x-public.register-modal />
     <main>
         <x-public.profile-section />
         <x-public.handled-documents-section />
@@ -24,13 +22,6 @@
         <x-public.address-section />
     </main>
     <x-public.footer />
-    <script>
-        window.publicAuthState = {
-            hasErrors: @json($errors->any()),
-            registered: @json(session()->has('registered')),
-            loginRequired: @json(session()->has('login_required')),
-        };
-    </script>
     <script src="{{ asset('js/public-home.js') }}?v={{ filemtime(public_path('js/public-home.js')) }}" defer></script>
 </body>
 </html>

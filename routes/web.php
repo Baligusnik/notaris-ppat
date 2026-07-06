@@ -2,141 +2,12 @@
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use App\Models\User;
 
-Route::get('/', function () {
-    return view('public.home');
-})->name('public.home');
-
-Route::get('/login', function () {
-    return redirect()->route('public.home', ['login' => 1])->with('login_required', 'Silakan login terlebih dahulu.');
-})->name('login');
-
-Route::post('/login', function (Request $request) {
-    $credentials = $request->validate([
-        'email' => ['required', 'email'],
-        'password' => ['required', 'string'],
-    ]);
-
-    if (! Auth::attempt($credentials, $request->boolean('remember'))) {
-        return back()->withErrors(['email' => 'Email atau password tidak sesuai.']);
-    }
-
-    $request->session()->regenerate();
-    $user = $request->user();
-
-    if (! $user->isActive()) {
-        $message = match (true) {
-            $user->role === 'staff' && $user->status === 'pending' => 'Akun staf belum di-ACC oleh notaris. Silakan tunggu persetujuan notaris terlebih dahulu.',
-            $user->role === 'staff' && in_array($user->status, ['blocked', 'resigned'], true) => 'Akun staf sudah diblokir atau berstatus resign. Hubungi notaris untuk akses kembali.',
-            $user->role === 'notary' && $user->status === 'pending' => 'Akun notaris belum aktif.',
-            default => 'Akun belum aktif atau sedang diblokir.',
-        };
-
-        Auth::logout();
-        return back()->withErrors(['email' => $message]);
-    }
-
-    $user->forceFill(['last_login_at' => now()])->save();
-
-    $defaultDashboard = match ($user->role) {
-        'notary' => route('notaris.dashboard'),
-        'admin', 'staff' => route('admin.dashboard'),
-        default => route('user.dashboard'),
-    };
-
-    $intended = $request->session()->pull('url.intended');
-
-    if ($intended && ($user->role === 'user' || ! str_contains($intended, '/dashboard/user'))) {
-        return redirect()->to($intended);
-    }
-
-    return redirect()->to($defaultDashboard);
-})->name('login.store');
-
-Route::post('/login/check-staff-status', function (Request $request) {
-    $validated = $request->validate([
-        'email' => ['required', 'email'],
-    ]);
-
-    $user = User::query()
-        ->where('email', $validated['email'])
-        ->where('role', 'staff')
-        ->first();
-
-    if (! $user) {
-        return response()->json([
-            'is_staff' => false,
-            'message' => null,
-        ]);
-    }
-
-    return response()->json([
-        'is_staff' => true,
-        'status' => $user->status,
-        'message' => match ($user->status) {
-            'pending' => 'Email ini terdaftar sebagai staf, tetapi belum di-ACC oleh notaris.',
-            'active' => 'Email staf sudah aktif. Silakan lanjut login.',
-            'blocked', 'resigned' => 'Email staf ini sudah diblokir/resign. Hubungi notaris.',
-            default => 'Status akun staf belum dapat digunakan.',
-        },
-    ]);
-})->name('login.check-staff-status');
-
-Route::post('/logout', function (Request $request) {
-    Auth::logout();
-    $request->session()->invalidate();
-    $request->session()->regenerateToken();
-
-    return redirect()->route('public.home');
-})->middleware('auth')->name('logout');
-
-Route::post('/register/basic', function (Request $request) {
-    $role = $request->input('role', 'user');
-    $request->merge([
-        'name' => match ($role) {
-            'staff' => strtok((string) $request->input('staff_email'), '@') ?: 'Staff Kantor',
-            'notary' => 'Notaris',
-            default => $request->input('user_name'),
-        },
-        'email' => match ($role) {
-            'staff' => $request->input('staff_email'),
-            'notary' => $request->input('notary_email'),
-            default => $request->input('user_email'),
-        },
-        'phone' => match ($role) {
-            'notary' => $request->input('notary_phone'),
-            default => $request->input('user_phone'),
-        },
-    ]);
-
-    $validated = $request->validate([
-        'name' => [$role === 'staff' ? 'nullable' : 'required', 'string', 'max:120'],
-        'email' => ['required', 'email', 'max:160', 'unique:users,email'],
-        'phone' => [$role === 'staff' ? 'nullable' : 'required', 'string', 'max:40'],
-        'password' => ['required', 'confirmed', 'min:8'],
-        'role' => ['required', 'in:user,staff,notary'],
-    ]);
-
-    if ($validated['role'] === 'notary' && User::where('role', 'notary')->exists()) {
-        return back()->withErrors(['role' => 'Akun notaris hanya dapat dibuat satu kali.']);
-    }
-
-    User::create([
-        'name' => $validated['name'],
-        'email' => $validated['email'],
-        'phone' => $validated['phone'] ?? null,
-        'password' => Hash::make($validated['password']),
-        'role' => $validated['role'],
-        'status' => $validated['role'] === 'staff' ? 'pending' : 'active',
-    ]);
-
-    return redirect()->route('public.home', ['login' => 1])->with('registered', 'Registrasi berhasil. Silakan login dengan email dan password yang dibuat.');
-})->name('register.basic');
+require __DIR__.'/public.php';
+require __DIR__.'/auth.php';
+require __DIR__.'/maintenance.php';
 
 Route::get('/dashboard/user', function () {
     $user = request()->user();
@@ -778,43 +649,74 @@ Route::post('/dashboard/notaris/appointments/{appointment}/alternative', functio
         ->with('schedule_message', 'Alternatif jadwal berhasil dikirim.');
 })->middleware(['auth', 'role:notary'])->name('notaris.appointments.alternative');
 
-Route::post('/dashboard/notaris/staff/{staff}/approve', function (int $staff) {
+Route::post('/dashboard/notaris/staff/{staff}/approve', function (Request $request, int $staff) {
     DB::table('users')
         ->where('id', $staff)
         ->where('role', 'staff')
         ->update([
             'status' => 'active',
+            'approval_status' => 'approved',
+            'approved_by' => $request->user()->id,
+            'approved_at' => now(),
+            'rejected_by' => null,
+            'rejected_at' => null,
+            'rejection_reason' => null,
             'updated_at' => now(),
         ]);
+
+    app(\App\Services\AuditTrailService::class)->record($request, 'staff.approved', 'success', 'user', (string) $staff, [
+        'approved_by' => $request->user()->id,
+    ]);
 
     return redirect()
         ->route('notaris.dashboard', ['open' => 'staff'])
         ->with('staff_message', 'Staf berhasil di-ACC dan sudah bisa login ke dashboard staf.');
 })->middleware(['auth', 'role:notary'])->name('notaris.staff.approve');
 
-Route::post('/dashboard/notaris/staff/{staff}/reject', function (int $staff) {
+Route::post('/dashboard/notaris/staff/{staff}/reject', function (Request $request, int $staff) {
+    $validated = $request->validate([
+        'rejection_reason' => ['nullable', 'string', 'max:255'],
+    ]);
+
     DB::table('users')
         ->where('id', $staff)
         ->where('role', 'staff')
         ->where('status', 'pending')
         ->update([
-            'status' => 'blocked',
+            'status' => 'rejected',
+            'approval_status' => 'rejected',
+            'rejected_by' => $request->user()->id,
+            'rejected_at' => now(),
+            'rejection_reason' => $validated['rejection_reason'] ?? 'Pendaftaran staf ditolak oleh Notaris.',
             'updated_at' => now(),
         ]);
 
+    app(\App\Services\AuditTrailService::class)->record($request, 'staff.rejected', 'success', 'user', (string) $staff, [
+        'rejected_by' => $request->user()->id,
+        'reason' => $validated['rejection_reason'] ?? null,
+    ]);
+
     return redirect()
         ->route('notaris.dashboard', ['open' => 'staff'])
-        ->with('staff_message', 'Pendaftaran staf ditolak dan akun diblokir.');
+        ->with('staff_message', 'Pendaftaran staf ditolak.');
 })->middleware(['auth', 'role:notary'])->name('notaris.staff.reject');
 
-Route::post('/dashboard/notaris/staff/{staff}/block', function (int $staff) {
+Route::post('/dashboard/notaris/staff/{staff}/block', function (Request $request, int $staff) {
     DB::table('users')
         ->where('id', $staff)
         ->whereIn('role', ['admin', 'staff'])
         ->update([
             'status' => 'resigned',
+            'approval_status' => 'rejected',
+            'rejected_by' => $request->user()->id,
+            'rejected_at' => now(),
+            'rejection_reason' => 'Akun diblokir karena resign/tidak aktif.',
             'updated_at' => now(),
         ]);
+
+    app(\App\Services\AuditTrailService::class)->record($request, 'staff.blocked_resigned', 'success', 'user', (string) $staff, [
+        'blocked_by' => $request->user()->id,
+    ]);
 
     return redirect()
         ->route('notaris.dashboard', ['open' => 'staff'])
@@ -857,8 +759,12 @@ Route::get('/auth/{provider}/redirect', function (string $provider) {
     return back()->with('auth_provider_notice', "Login {$provider} siap disambungkan dengan OAuth credential.");
 })->name('auth.social.redirect');
 Route::post('/register/check-notary', function () {
+    $registered = DB::table('users')->where('role', 'notary')->exists();
+
     return response()->json([
-        'registered' => false,
-        'message' => 'Akun notaris belum terdaftar. Registrasi dapat dilanjutkan.',
+        'registered' => $registered,
+        'message' => $registered
+            ? 'Akun notaris sudah pernah terdaftar. Registrasi notaris baru dikunci untuk keamanan.'
+            : 'Akun notaris belum terdaftar. Registrasi dapat dilanjutkan.',
     ]);
 })->name('register.check-notary');

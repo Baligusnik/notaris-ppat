@@ -1,0 +1,11 @@
+<?php
+
+return [
+    'maintenance_enabled' => filter_var(env('MAINTENANCE_ENABLED', true), FILTER_VALIDATE_BOOL),
+    'maintenance_password_hash' => env('MAINTENANCE_PASSWORD_HASH'),
+    'maintenance_ip_whitelist' => array_values(array_filter(array_map('trim', explode(',', env('MAINTENANCE_IP_WHITELIST', ''))))),
+    'backup_retention_days' => (int) env('BACKUP_RETENTION_DAYS', 30),
+    'backup_encryption_enabled' => filter_var(env('BACKUP_ENCRYPTION_ENABLED', true), FILTER_VALIDATE_BOOL),
+    'backup_private_disk' => env('BACKUP_PRIVATE_DISK', 'local'),
+    'emergency_mode' => filter_var(env('NOMS_EMERGENCY_MODE', false), FILTER_VALIDATE_BOOL),
+];
