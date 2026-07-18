@@ -31,7 +31,7 @@ Status kandidat: `NOMS v1.0.0-rc.1`.
 
 ```bash
 composer install
-npm install
+npm ci
 cp .env.example .env
 php artisan key:generate
 php artisan migrate
@@ -52,7 +52,10 @@ php artisan noms:audit-status-values
 php artisan noms:audit-repertorium-data
 composer audit
 composer check-platform-reqs
+npm ci
+npm run build
 npm audit
+php artisan noms:check-production-readiness
 ```
 
 Jangan menjalankan `migrate:fresh`, `db:wipe`, restore apply, atau dependency auto-fix pada database/project utama tanpa izin eksplisit.
@@ -70,6 +73,14 @@ Jangan menjalankan `migrate:fresh`, `db:wipe`, restore apply, atau dependency au
 - Tracking publik tidak menampilkan dokumen pribadi, catatan internal, atau metadata staff.
 - Session aktif dikelola dari tabel `sessions`; session ID asli tidak ditampilkan.
 - `.env`, backup, log, dokumen user, screenshot sensitif, PDF/XLSX export, dan file private tidak boleh masuk Git.
+
+## Staging dan CI
+
+- Runbook staging: [docs/STAGING_DEPLOYMENT.md](docs/STAGING_DEPLOYMENT.md).
+- Paket UAT: [docs/uat](docs/uat).
+- Repository audit: [docs/REPOSITORY_AUDIT.md](docs/REPOSITORY_AUDIT.md).
+- CI minimal GitHub Actions tersedia di `.github/workflows/ci.yml`.
+- Seeder staging dummy: `php artisan db:seed --class=StagingDemoSeeder --force` dengan `NOMS_STAGING_DEMO_PASSWORD` pada `.env` staging.
 
 ## Known Issues RC
 
