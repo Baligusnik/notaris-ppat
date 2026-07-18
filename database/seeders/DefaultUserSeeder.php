@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 
 class DefaultUserSeeder extends Seeder
 {
@@ -42,7 +43,17 @@ class DefaultUserSeeder extends Seeder
             ],
         ];
 
-        $password = Hash::make(env('DEFAULT_USER_PASSWORD', 'password123'));
+        $plainPassword = env('DEFAULT_USER_PASSWORD');
+
+        if (! $plainPassword) {
+            if (! App::environment(['local', 'testing'])) {
+                throw new RuntimeException('Set DEFAULT_USER_PASSWORD sebelum menjalankan DefaultUserSeeder di staging.');
+            }
+
+            $plainPassword = 'local-demo-password';
+        }
+
+        $password = Hash::make($plainPassword);
 
         foreach ($users as $user) {
             User::updateOrCreate(

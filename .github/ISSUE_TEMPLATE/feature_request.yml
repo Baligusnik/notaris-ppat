@@ -1,0 +1,33 @@
+name: Feature Request
+description: Usulkan fitur NOMS baru.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: module
+    attributes:
+      label: Modul
+      placeholder: Pengajuan, Dokumen, Appointment, Repertorium
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Masalah yang Ingin Diselesaikan
+      description: Jelaskan kebutuhan tanpa menyertakan data client asli.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Usulan Solusi
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Prioritas
+      options:
+        - HIGH
+        - MEDIUM
+        - LOW

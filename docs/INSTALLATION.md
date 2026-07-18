@@ -24,7 +24,7 @@ Dokumen pengajuan disimpan di disk `private`. Public storage hanya untuk asset y
 
 ## Seeder Development
 
-Seeder demo hanya boleh dipakai di local/testing. `DefaultUserSeeder` memiliki guard production dan tidak membuat akun default di production kecuali environment secara eksplisit mengizinkan.
+Seeder demo hanya boleh dipakai di local/testing. `DefaultUserSeeder` memiliki guard production dan tidak membuat akun default di production kecuali environment secara eksplisit mengizinkan. Untuk staging, set `DEFAULT_USER_PASSWORD` jika seeder default benar-benar diperlukan.
 
 ## Seeder Staging
 

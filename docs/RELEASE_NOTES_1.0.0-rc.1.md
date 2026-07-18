@@ -1,5 +1,50 @@
 # Release Notes - NOMS v1.0.0-rc.1
 
+## Added
+
+- Public tracking, authentication, role dashboards, dynamic file applications, progress, document requests, private document access, appointments, notifications, repertorium, operational reports, audit trail, maintenance center, backup, restore dry-run, session management, staging demo seeder, readiness/health/pre-push commands, UAT package, CI workflow, and deployment documentation.
+
+## Security
+
+- Private storage is used for user documents and generated administrative files.
+- Public tracking hides private documents, staff metadata, and internal notes.
+- RBAC separates client, staff, admin, and notary responsibilities.
+- Audit trail covers important operational actions.
+- Rate limits protect tracking, downloads, exports, auth, and maintenance-sensitive flows.
+- Security headers and safe error pages are enabled.
+
+## Testing
+
+- Final local Tahap 9A: 138 tests, 761 assertions.
+- Routes: 127.
+- Migrations: 18 `Ran`.
+- Composer audit: clean.
+- npm audit: 0 vulnerabilities.
+- Frontend build: successful.
+- Clean clone installation: successful in Tahap 8.
+- CI/repository package prepared for GitHub.
+
+## Known Limitations
+
+- UAT nyata belum selesai.
+- Staging HTTPS nyata belum selesai.
+- Backup/restore staging belum dilakukan pada server staging.
+- PPAT template belum disetujui final.
+- Social login belum aktif penuh.
+- Payment belum tersedia.
+- Chat real-time belum tersedia.
+- 25 legacy `file_applications.service_code` masih `NULL`.
+- 4 legacy repertorium entries belum terkait periode.
+- Renderer PDF/XLSX internal memakai batas RC awal: PDF 500 row, XLSX 1000 row.
+- Local development database may need reseeding after the Tahap 9A test-isolation fix if UI dummy data is required.
+
+## Upgrade Notes
+
+- Jalankan backup sebelum deployment.
+- Jalankan `composer install --no-dev --optimize-autoloader`, `npm ci`, `npm run build`, dan `php artisan migrate --force`.
+- Jalankan `php artisan noms:health-check` dan `php artisan noms:check-production-readiness` setelah deploy.
+- Jangan mengaktifkan approval PPAT final sebelum validasi kantor selesai.
+
 ## Status Modul Final
 
 | Modul | Frontend | Backend | Database | Authorization | Audit | Test | Status |

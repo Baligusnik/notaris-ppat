@@ -1,0 +1,53 @@
+name: Bug Report
+description: Laporkan bug NOMS tanpa menyertakan data sensitif.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: module
+    attributes:
+      label: Modul
+      placeholder: Auth, Pengajuan, Dokumen, Repertorium, Maintenance
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - CRITICAL
+        - HIGH
+        - MEDIUM
+        - LOW
+        - COSMETIC
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Langkah Reproduksi
+      description: Jangan tempel `.env`, password, NIK asli, dokumen client, atau log mentah berisi secret.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: local, staging, browser
+  - type: textarea
+    id: sanitized_logs
+    attributes:
+      label: Log Sanitized
+      description: Opsional. Hapus token, path internal, credential, dan data pribadi.

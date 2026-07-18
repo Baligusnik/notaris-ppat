@@ -40,7 +40,7 @@ class StagingDemoSeeder extends Seeder
             throw new RuntimeException('Set NOMS_STAGING_DEMO_PASSWORD sebelum menjalankan StagingDemoSeeder di staging.');
         }
 
-        $password ??= 'password123';
+        $password ??= 'local-staging-demo-password';
 
         DB::transaction(function () use ($password): void {
             $this->call(OfficeServiceSeeder::class);

@@ -27,6 +27,14 @@ Status kandidat: `NOMS v1.0.0-rc.1`.
 - MySQL/MariaDB untuk development/production.
 - Ekstensi PHP umum Laravel, termasuk PDO, mbstring, openssl, fileinfo, dan zip jika ingin archive ZIP.
 
+## Teknologi
+
+- Laravel 13.
+- PHP 8.4.
+- MySQL/MariaDB atau SQLite untuk testing.
+- Vite dan Tailwind CSS.
+- GitHub Actions untuk CI minimal.
+
 ## Instalasi Singkat
 
 ```bash
@@ -67,6 +75,27 @@ Jangan menjalankan `migrate:fresh`, `db:wipe`, restore apply, atau dependency au
 - `admin`: monitoring dan operasional kantor.
 - `notary`: pemilik/pengawas sistem, approval staff, audit, repertorium period, maintenance.
 
+## Database dan Seeder
+
+- Migration wajib dijalankan dengan `php artisan migrate`.
+- Seeder default hanya untuk local/testing dan membutuhkan password dari environment jika dipakai di staging.
+- Seeder staging dummy: `php artisan db:seed --class=StagingDemoSeeder --force`.
+- Jangan menjalankan `migrate:fresh` atau `db:wipe` pada database development/staging utama tanpa approval eksplisit.
+
+## Backup dan Restore
+
+- Backup harus private dan tidak masuk Git.
+- Restore saat ini dibatasi dry-run via `php artisan noms:restore-backup-dry-run <backup>`.
+- Rollback plan ada di [docs/ROLLBACK_PLAN.md](docs/ROLLBACK_PLAN.md).
+
+## Production Readiness
+
+```bash
+php artisan noms:health-check
+php artisan noms:check-production-readiness
+php artisan noms:pre-push-check
+```
+
 ## Catatan Keamanan
 
 - Dokumen sensitif disimpan di private storage dan diakses melalui route terotorisasi.
@@ -81,6 +110,10 @@ Jangan menjalankan `migrate:fresh`, `db:wipe`, restore apply, atau dependency au
 - Repository audit: [docs/REPOSITORY_AUDIT.md](docs/REPOSITORY_AUDIT.md).
 - CI minimal GitHub Actions tersedia di `.github/workflows/ci.yml`.
 - Seeder staging dummy: `php artisan db:seed --class=StagingDemoSeeder --force` dengan `NOMS_STAGING_DEMO_PASSWORD` pada `.env` staging.
+
+## Lisensi / Penggunaan
+
+All rights reserved - academic/internal use pending final owner approval.
 
 ## Known Issues RC
 
