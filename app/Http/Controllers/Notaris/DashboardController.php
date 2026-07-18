@@ -3,13 +3,14 @@
 namespace App\Http\Controllers\Notaris;
 
 use App\Http\Controllers\Controller;
+use App\Services\ApplicationTimelineService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(ApplicationTimelineService $timelineService): View
     {
         $applications = DB::table('file_applications')
             ->leftJoin('users', 'users.id', '=', 'file_applications.user_id')
@@ -45,8 +46,12 @@ class DashboardController extends Controller
 
         $today = now()->toDateString();
         $attendanceToday = DB::table('staff_attendances')
+            ->leftJoin('users', 'users.id', '=', 'staff_attendances.user_id')
             ->whereDate('attendance_date', $today)
+            ->select('staff_attendances.*', 'users.name as staff_name')
             ->get();
+
+        $lateApplications = $timelineService->lateApplications($applications);
 
         $stats = [
             'totalTransactions' => $applications->count(),
@@ -57,12 +62,6 @@ class DashboardController extends Controller
             'pendingStaff' => $staff->where('approval_status', 'pending')->count(),
             'activeStaff' => $staff->where('status', 'active')->count(),
         ];
-
-        $lateApplications = $applications
-            ->filter(fn ($application) => in_array($application->status, ['submitted', 'in_process', 'waiting_client', 'waiting_document'], true)
-                && $application->updated_at
-                && Carbon::parse($application->updated_at)->lt(now()->subDays(7)))
-            ->values();
 
         $alerts = collect()
             ->merge($lateApplications->map(fn ($application) => [

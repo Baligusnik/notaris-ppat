@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DeedNumberingController;
 use App\Http\Controllers\Admin\RepertoriumController;
 use App\Http\Controllers\Admin\RepertoriumExportController;
+use App\Http\Controllers\Admin\OperationalReportController;
 use App\Http\Controllers\Admin\RepertoriumReportController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\SocialLoginController;
@@ -19,6 +20,8 @@ use App\Http\Controllers\Notaris\DashboardController as NotarisDashboardControll
 use App\Http\Controllers\Notaris\RepertoriumPeriodController;
 use App\Http\Controllers\Notaris\StaffApprovalController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Public\ContactController;
 use App\Http\Controllers\User\AppointmentController as UserAppointmentController;
 use App\Http\Controllers\User\DashboardController as UserDashboardController;
@@ -65,6 +68,38 @@ Route::get('/documents/{applicationDocument}/download', [DocumentController::cla
 Route::post('/dashboard/user/appointments', [UserAppointmentController::class, 'store'])
     ->middleware(['auth', 'role:user'])
     ->name('user.appointments.store');
+
+Route::post('/dashboard/user/appointments/{appointment}/accept-alternative', [UserAppointmentController::class, 'acceptAlternative'])
+    ->middleware(['auth', 'role:user'])
+    ->name('user.appointments.accept-alternative');
+
+Route::post('/dashboard/user/appointments/{appointment}/decline-alternative', [UserAppointmentController::class, 'declineAlternative'])
+    ->middleware(['auth', 'role:user'])
+    ->name('user.appointments.decline-alternative');
+
+Route::post('/dashboard/user/appointments/{appointment}/cancel', [UserAppointmentController::class, 'cancel'])
+    ->middleware(['auth', 'role:user'])
+    ->name('user.appointments.cancel');
+
+Route::get('/profile', [ProfileController::class, 'show'])
+    ->middleware(['auth'])
+    ->name('profile.show');
+
+Route::patch('/profile', [ProfileController::class, 'update'])
+    ->middleware(['auth'])
+    ->name('profile.update');
+
+Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
+    ->middleware(['auth'])
+    ->name('profile.password.update');
+
+Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])
+    ->middleware(['auth'])
+    ->name('notifications.read');
+
+Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])
+    ->middleware(['auth'])
+    ->name('notifications.read-all');
 
 Route::get('/dashboard/admin', [DashboardController::class, 'index'])
     ->middleware(['auth', 'role:admin,staff'])
@@ -174,6 +209,10 @@ Route::post('/dashboard/admin/appointments/{appointment}/approve', [AppointmentC
     ->middleware(['auth', 'role:admin,staff'])
     ->name('admin.appointments.approve');
 
+Route::post('/dashboard/admin/appointments/{appointment}/reject', [AppointmentController::class, 'reject'])
+    ->middleware(['auth', 'role:admin,staff'])
+    ->name('admin.appointments.reject');
+
 Route::post('/dashboard/admin/appointments/{appointment}/alternative', [AppointmentController::class, 'alternative'])
     ->middleware(['auth', 'role:admin,staff'])
     ->name('admin.appointments.alternative');
@@ -185,6 +224,42 @@ Route::post('/dashboard/admin/appointments', [AppointmentController::class, 'sto
 Route::post('/dashboard/admin/appointments/{appointment}/cancel', [AppointmentController::class, 'cancel'])
     ->middleware(['auth', 'role:admin,staff'])
     ->name('admin.appointments.cancel');
+
+Route::post('/dashboard/admin/appointments/{appointment}/complete', [AppointmentController::class, 'complete'])
+    ->middleware(['auth', 'role:admin,staff'])
+    ->name('admin.appointments.complete');
+
+Route::get('/dashboard/admin/operational-reports', [OperationalReportController::class, 'index'])
+    ->middleware(['auth', 'role:admin,notary'])
+    ->name('admin.operational-reports.index');
+
+Route::post('/dashboard/admin/operational-reports/monthly/pdf', [OperationalReportController::class, 'exportMonthlyPdf'])
+    ->middleware(['auth', 'role:admin,notary'])
+    ->name('admin.operational-reports.monthly.pdf');
+
+Route::post('/dashboard/admin/operational-reports/monthly/excel', [OperationalReportController::class, 'exportMonthlyExcel'])
+    ->middleware(['auth', 'role:admin,notary'])
+    ->name('admin.operational-reports.monthly.excel');
+
+Route::post('/dashboard/admin/operational-reports/annual/pdf', [OperationalReportController::class, 'exportAnnualPdf'])
+    ->middleware(['auth', 'role:admin,notary'])
+    ->name('admin.operational-reports.annual.pdf');
+
+Route::post('/dashboard/admin/operational-reports/annual/excel', [OperationalReportController::class, 'exportAnnualExcel'])
+    ->middleware(['auth', 'role:admin,notary'])
+    ->name('admin.operational-reports.annual.excel');
+
+Route::post('/dashboard/admin/operational-reports/staff/pdf', [OperationalReportController::class, 'exportStaffPdf'])
+    ->middleware(['auth', 'role:admin,notary'])
+    ->name('admin.operational-reports.staff.pdf');
+
+Route::post('/dashboard/admin/operational-reports/staff/excel', [OperationalReportController::class, 'exportStaffExcel'])
+    ->middleware(['auth', 'role:admin,notary'])
+    ->name('admin.operational-reports.staff.excel');
+
+Route::get('/dashboard/admin/operational-reports/exports/{export}/download', [OperationalReportController::class, 'download'])
+    ->middleware(['auth', 'role:admin,notary'])
+    ->name('admin.operational-reports.download');
 
 Route::get('/dashboard/notaris', [NotarisDashboardController::class, 'index'])
     ->middleware(['auth', 'role:notary'])
@@ -218,9 +293,29 @@ Route::post('/dashboard/notaris/appointments/{appointment}/approve', [NotarisApp
     ->middleware(['auth', 'role:notary'])
     ->name('notaris.appointments.approve');
 
+Route::post('/dashboard/notaris/appointments/{appointment}/reject', [NotarisAppointmentController::class, 'reject'])
+    ->middleware(['auth', 'role:notary'])
+    ->name('notaris.appointments.reject');
+
 Route::post('/dashboard/notaris/appointments/{appointment}/alternative', [NotarisAppointmentController::class, 'alternative'])
     ->middleware(['auth', 'role:notary'])
     ->name('notaris.appointments.alternative');
+
+Route::post('/dashboard/notaris/appointments', [NotarisAppointmentController::class, 'store'])
+    ->middleware(['auth', 'role:notary'])
+    ->name('notaris.appointments.store');
+
+Route::post('/dashboard/notaris/appointments/{appointment}/cancel', [NotarisAppointmentController::class, 'cancel'])
+    ->middleware(['auth', 'role:notary'])
+    ->name('notaris.appointments.cancel');
+
+Route::post('/dashboard/notaris/appointments/{appointment}/complete', [NotarisAppointmentController::class, 'complete'])
+    ->middleware(['auth', 'role:notary'])
+    ->name('notaris.appointments.complete');
+
+Route::post('/dashboard/notaris/applications/{fileApplication}/document-requests', [DocumentRequestController::class, 'store'])
+    ->middleware(['auth', 'role:notary'])
+    ->name('notaris.applications.document-requests.store');
 
 Route::post('/dashboard/notaris/staff/{staff}/approve', [StaffApprovalController::class, 'approve'])
     ->middleware(['auth', 'role:notary'])

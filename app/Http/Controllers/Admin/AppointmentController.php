@@ -7,13 +7,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\FileApplication;
 use App\Services\AuditTrailService;
+use App\Services\DatabaseNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 
 class AppointmentController extends Controller
 {
-    public function approve(Request $request, Appointment $appointment, AuditTrailService $auditTrail): RedirectResponse
+    public function approve(Request $request, Appointment $appointment, AuditTrailService $auditTrail, DatabaseNotificationService $notifications): RedirectResponse
     {
         abort_if(in_array(AppointmentStatus::normalize($appointment->status), [AppointmentStatus::Cancelled->value, AppointmentStatus::Completed->value], true), 403);
 
@@ -31,12 +32,23 @@ class AppointmentController extends Controller
             'new_status' => AppointmentStatus::Approved->value,
         ]);
 
+        if ($appointment->user) {
+            $notifications->notify(
+                $appointment->user,
+                'appointment.approved',
+                'Jadwal disetujui',
+                "{$appointment->title} disetujui untuk {$appointment->appointment_date?->format('d/m/Y')} {$appointment->appointment_time}.",
+                route('user.dashboard', ['open' => 'appointments'], false),
+                ['appointment_id' => $appointment->id, 'file_application_id' => $appointment->file_application_id],
+            );
+        }
+
         return redirect()
             ->route('admin.dashboard', ['open' => 'schedule'])
             ->with('admin_message', 'Jadwal berhasil di-ACC.');
     }
 
-    public function alternative(Request $request, Appointment $appointment, AuditTrailService $auditTrail): RedirectResponse
+    public function alternative(Request $request, Appointment $appointment, AuditTrailService $auditTrail, DatabaseNotificationService $notifications): RedirectResponse
     {
         abort_if(in_array(AppointmentStatus::normalize($appointment->status), [AppointmentStatus::Cancelled->value, AppointmentStatus::Completed->value], true), 403);
 
@@ -95,19 +107,30 @@ class AppointmentController extends Controller
             ],
         ]);
 
+        if ($appointment->user) {
+            $notifications->notify(
+                $appointment->user,
+                'appointment.alternative_proposed',
+                'Jadwal alternatif diajukan',
+                "Silakan konfirmasi jadwal alternatif untuk {$appointment->title}.",
+                route('user.dashboard', ['open' => 'appointments'], false),
+                ['appointment_id' => $appointment->id, 'file_application_id' => $appointment->file_application_id],
+            );
+        }
+
         return redirect()
             ->route('admin.dashboard', ['open' => 'schedule'])
             ->with('admin_message', 'Alternatif jadwal berhasil dikirim.');
     }
 
-    public function store(Request $request, AuditTrailService $auditTrail): RedirectResponse
+    public function store(Request $request, AuditTrailService $auditTrail, DatabaseNotificationService $notifications): RedirectResponse
     {
         $validated = $request->validate([
             'file_application_id' => ['nullable', 'integer', 'exists:file_applications,id'],
             'file' => ['nullable', 'string', 'max:120'],
             'client' => ['nullable', 'string', 'max:160'],
             'agenda' => ['required', 'string', 'max:180'],
-            'date' => ['required', 'date'],
+            'date' => ['required', 'date', 'after_or_equal:today'],
             'time' => ['required', 'date_format:H:i'],
             'mode' => ['required', 'string', 'max:80'],
             'note' => ['nullable', 'string', 'max:2000'],
@@ -152,12 +175,23 @@ class AppointmentController extends Controller
             'created_by_internal' => true,
         ]);
 
+        if ($appointment->user) {
+            $notifications->notify(
+                $appointment->user,
+                'appointment.created',
+                'Jadwal dibuat kantor',
+                "{$appointment->title} dijadwalkan oleh admin/staf.",
+                route('user.dashboard', ['open' => 'appointments'], false),
+                ['appointment_id' => $appointment->id, 'file_application_id' => $appointment->file_application_id],
+            );
+        }
+
         return redirect()
             ->route('admin.dashboard', ['open' => 'schedule'])
             ->with('admin_message', 'Jadwal manual berhasil disimpan.');
     }
 
-    public function cancel(Request $request, Appointment $appointment, AuditTrailService $auditTrail): RedirectResponse
+    public function cancel(Request $request, Appointment $appointment, AuditTrailService $auditTrail, DatabaseNotificationService $notifications): RedirectResponse
     {
         $validated = $request->validate([
             'note' => ['nullable', 'string', 'max:2000'],
@@ -177,9 +211,96 @@ class AppointmentController extends Controller
             'new_status' => AppointmentStatus::Cancelled->value,
         ]);
 
+        if ($appointment->user) {
+            $notifications->notify(
+                $appointment->user,
+                'appointment.cancelled',
+                'Jadwal dibatalkan',
+                "{$appointment->title} dibatalkan oleh admin/staf.",
+                route('user.dashboard', ['open' => 'appointments'], false),
+                ['appointment_id' => $appointment->id, 'file_application_id' => $appointment->file_application_id],
+            );
+        }
+
         return redirect()
             ->route('admin.dashboard', ['open' => 'schedule'])
             ->with('admin_message', 'Jadwal berhasil dibatalkan.');
+    }
+
+    public function reject(Request $request, Appointment $appointment, AuditTrailService $auditTrail, DatabaseNotificationService $notifications): RedirectResponse
+    {
+        abort_if(in_array(AppointmentStatus::normalize($appointment->status), [AppointmentStatus::Cancelled->value, AppointmentStatus::Completed->value], true), 403);
+
+        $validated = $request->validate([
+            'feedback' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $oldStatus = $appointment->status;
+
+        $appointment->update([
+            'status' => AppointmentStatus::Rejected->value,
+            'approved_by' => $request->user()->id,
+            'feedback' => $validated['feedback'],
+        ]);
+
+        $auditTrail->record($request, 'appointment.rejected', 'success', 'appointment', (string) $appointment->id, [
+            'file_application_id' => $appointment->file_application_id,
+            'old_status' => $oldStatus,
+            'new_status' => AppointmentStatus::Rejected->value,
+        ]);
+
+        if ($appointment->user) {
+            $notifications->notify(
+                $appointment->user,
+                'appointment.rejected',
+                'Jadwal ditolak',
+                "{$appointment->title} ditolak. Silakan pilih jadwal lain.",
+                route('user.dashboard', ['open' => 'appointments'], false),
+                ['appointment_id' => $appointment->id, 'file_application_id' => $appointment->file_application_id],
+            );
+        }
+
+        return redirect()
+            ->route('admin.dashboard', ['open' => 'schedule'])
+            ->with('admin_message', 'Jadwal berhasil ditolak.');
+    }
+
+    public function complete(Request $request, Appointment $appointment, AuditTrailService $auditTrail, DatabaseNotificationService $notifications): RedirectResponse
+    {
+        abort_unless(AppointmentStatus::normalize($appointment->status) === AppointmentStatus::Approved->value, 403);
+
+        $validated = $request->validate([
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $oldStatus = $appointment->status;
+
+        $appointment->update([
+            'status' => AppointmentStatus::Completed->value,
+            'approved_by' => $request->user()->id,
+            'feedback' => ($validated['note'] ?? null) ?: ($appointment->feedback ?: 'Jadwal telah selesai.'),
+        ]);
+
+        $auditTrail->record($request, 'appointment.completed', 'success', 'appointment', (string) $appointment->id, [
+            'file_application_id' => $appointment->file_application_id,
+            'old_status' => $oldStatus,
+            'new_status' => AppointmentStatus::Completed->value,
+        ]);
+
+        if ($appointment->user) {
+            $notifications->notify(
+                $appointment->user,
+                'appointment.completed',
+                'Jadwal selesai',
+                "{$appointment->title} telah ditandai selesai.",
+                route('user.dashboard', ['open' => 'appointments'], false),
+                ['appointment_id' => $appointment->id, 'file_application_id' => $appointment->file_application_id],
+            );
+        }
+
+        return redirect()
+            ->route('admin.dashboard', ['open' => 'schedule'])
+            ->with('admin_message', 'Jadwal berhasil ditandai selesai.');
     }
 
     private function resolveApplication(array $validated): ?FileApplication

@@ -8,13 +8,14 @@ use App\Http\Controllers\Controller;
 use App\Models\ApplicationDocument;
 use App\Models\DocumentRequest;
 use App\Services\AuditTrailService;
+use App\Services\DatabaseNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ApplicationDocumentController extends Controller
 {
-    public function approve(Request $request, ApplicationDocument $applicationDocument, AuditTrailService $auditTrail): RedirectResponse
+    public function approve(Request $request, ApplicationDocument $applicationDocument, AuditTrailService $auditTrail, DatabaseNotificationService $notifications): RedirectResponse
     {
         $this->ensureApprovedStaff($request);
 
@@ -59,12 +60,23 @@ class ApplicationDocumentController extends Controller
             ],
         );
 
+        if ($applicationDocument->fileApplication?->user) {
+            $notifications->notify(
+                $applicationDocument->fileApplication->user,
+                'document.approved',
+                'Dokumen diterima',
+                "{$applicationDocument->document_name} sudah diverifikasi.",
+                route('user.dashboard', ['open' => 'documents'], false),
+                ['application_document_id' => $applicationDocument->id, 'file_application_id' => $applicationDocument->file_application_id],
+            );
+        }
+
         return redirect()
             ->route('admin.applications.show', $applicationDocument->file_application_id)
             ->with('admin_message', 'Dokumen berhasil diverifikasi.');
     }
 
-    public function reject(Request $request, ApplicationDocument $applicationDocument, AuditTrailService $auditTrail): RedirectResponse
+    public function reject(Request $request, ApplicationDocument $applicationDocument, AuditTrailService $auditTrail, DatabaseNotificationService $notifications): RedirectResponse
     {
         $this->ensureApprovedStaff($request);
 
@@ -112,6 +124,17 @@ class ApplicationDocumentController extends Controller
                 'new_request_status' => DocumentRequestStatus::Rejected->value,
             ],
         );
+
+        if ($applicationDocument->fileApplication?->user) {
+            $notifications->notify(
+                $applicationDocument->fileApplication->user,
+                'document.rejected',
+                'Dokumen perlu diperbaiki',
+                "{$applicationDocument->document_name} ditolak. Silakan cek catatan verifikasi.",
+                route('user.dashboard', ['open' => 'documents'], false),
+                ['application_document_id' => $applicationDocument->id, 'file_application_id' => $applicationDocument->file_application_id],
+            );
+        }
 
         return redirect()
             ->route('admin.applications.show', $applicationDocument->file_application_id)

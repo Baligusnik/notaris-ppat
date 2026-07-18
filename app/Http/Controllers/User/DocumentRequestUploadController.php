@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ApplicationDocument;
 use App\Models\DocumentRequest;
 use App\Services\AuditTrailService;
+use App\Services\DatabaseNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,7 @@ class DocumentRequestUploadController extends Controller
         Request $request,
         DocumentRequest $documentRequest,
         AuditTrailService $auditTrail,
+        DatabaseNotificationService $notifications,
     ): RedirectResponse {
         $documentRequest->loadMissing('fileApplication:id,user_id,status');
 
@@ -107,6 +109,15 @@ class DocumentRequestUploadController extends Controller
                 'old_status' => $oldStatus,
                 'new_status' => DocumentRequestStatus::Uploaded->value,
             ],
+        );
+
+        $notifications->notifyMany(
+            $notifications->internalRecipients(),
+            DocumentRequestStatus::normalize($oldStatus) === DocumentRequestStatus::Rejected->value ? 'document_request.reuploaded' : 'document_request.uploaded',
+            'Client mengunggah dokumen',
+            "{$request->user()->name} mengunggah {$documentRequest->document_name}.",
+            route('admin.applications.show', $documentRequest->file_application_id, false),
+            ['document_request_id' => $documentRequest->id, 'file_application_id' => $documentRequest->file_application_id, 'application_document_id' => $applicationDocument->id],
         );
 
         return redirect()

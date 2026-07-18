@@ -8,13 +8,14 @@ use App\Http\Controllers\Controller;
 use App\Models\DocumentRequest as DocumentRequestModel;
 use App\Models\FileApplication;
 use App\Services\AuditTrailService;
+use App\Services\DatabaseNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class DocumentRequestController extends Controller
 {
-    public function store(Request $request, FileApplication $fileApplication, AuditTrailService $auditTrail): RedirectResponse
+    public function store(Request $request, FileApplication $fileApplication, AuditTrailService $auditTrail, DatabaseNotificationService $notifications): RedirectResponse
     {
         $this->ensureApprovedStaff($request);
 
@@ -59,8 +60,21 @@ class DocumentRequestController extends Controller
             ],
         );
 
+        if ($fileApplication->user) {
+            $notifications->notify(
+                $fileApplication->user,
+                'document_request.created',
+                'Dokumen tambahan diminta',
+                "Mohon unggah {$documentRequest->document_name} untuk berkas {$fileApplication->file_number}.",
+                route('user.dashboard', ['open' => 'documents'], false),
+                ['document_request_id' => $documentRequest->id, 'file_application_id' => $fileApplication->id],
+            );
+        }
+
+        $dashboardRoute = $request->user()?->role === 'notary' ? 'notaris.dashboard' : 'admin.dashboard';
+
         return redirect()
-            ->route('admin.dashboard', ['open' => 'documents'])
+            ->route($dashboardRoute, ['open' => 'documents'])
             ->with('admin_message', 'Permintaan dokumen tambahan berhasil dikirim ke klien.');
     }
 

@@ -10,6 +10,7 @@ use App\Models\FileProgressStep;
 use App\Models\ServiceWorkflowStep;
 use App\Services\ApplicationStatusService;
 use App\Services\AuditTrailService;
+use App\Services\DatabaseNotificationService;
 use App\Services\ServiceWorkflowService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +26,7 @@ class FileProgressController extends Controller
         AuditTrailService $auditTrail,
         ApplicationStatusService $applicationStatusService,
         ServiceWorkflowService $workflowService,
+        DatabaseNotificationService $notifications,
     ): RedirectResponse
     {
         $validated = $request->validate([
@@ -114,6 +116,17 @@ class FileProgressController extends Controller
             'public_note_changed' => filled($progressStep->public_note),
             'internal_note_changed' => filled($progressStep->internal_note),
         ]);
+
+        if ($fileApplication->user) {
+            $notifications->notify(
+                $fileApplication->user,
+                'application.progress.updated',
+                'Progress berkas diperbarui',
+                "{$fileApplication->file_number}: {$progressStep->title}.",
+                route('user.dashboard', ['open' => 'applications'], false),
+                ['file_application_id' => $fileApplication->id, 'progress_step_id' => $progressStep->id, 'status' => $applicationStatus],
+            );
+        }
 
         return redirect()
             ->route('admin.applications.show', $fileApplication)

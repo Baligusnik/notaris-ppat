@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -87,28 +86,27 @@ class DashboardController extends Controller
                 ->count(),
         ];
 
-        $notifications = collect()
-            ->merge($applications->take(3)->map(fn ($application) => [
-                'section' => 'applications',
-                'color' => match ($application->status) {
-                    'completed' => 'green',
-                    'waiting_document', 'waiting_client' => 'amber',
-                    'cancelled' => 'red',
-                    default => 'blue',
-                },
-                'title' => 'Status berkas diperbarui',
-                'description' => ($application->file_number ?? '-') . ' · ' . ($application->service_name ?? 'Layanan belum dipilih'),
-                'time' => optional($application->updated_at ? Carbon::parse($application->updated_at) : null)?->diffForHumans() ?? '-',
-            ]))
-            ->merge($documentRequests->whereIn('status', ['pending', 'rejected'])->take(3)->map(fn ($document) => [
-                'section' => 'documents',
-                'color' => 'amber',
-                'title' => 'Dokumen tambahan diminta',
-                'description' => ($document->document_name ?? '-') . ' · ' . ($document->file_number ?? '-'),
-                'time' => optional($document->created_at ? Carbon::parse($document->created_at) : null)?->diffForHumans() ?? '-',
-            ]))
-            ->take(5)
+        $notifications = $user->notifications()
+            ->latest()
+            ->limit(5)
+            ->get()
+            ->map(function ($notification) {
+                $data = $notification->data ?? [];
+
+                return [
+                    'id' => $notification->id,
+                    'section' => str_contains((string) $notification->type, 'document') ? 'documents' : (str_contains((string) $notification->type, 'appointment') ? 'appointments' : 'applications'),
+                    'color' => $notification->read_at ? 'blue' : 'amber',
+                    'title' => $data['title'] ?? 'Notifikasi',
+                    'description' => $data['body'] ?? '-',
+                    'time' => optional($notification->created_at)?->diffForHumans() ?? '-',
+                    'read_at' => $notification->read_at,
+                    'url' => $data['url'] ?? null,
+                ];
+            })
             ->values();
+
+        $unreadNotificationsCount = $user->unreadNotifications()->count();
 
         return view('user.dashboard', compact(
             'applications',
@@ -117,7 +115,8 @@ class DashboardController extends Controller
             'upcomingAppointment',
             'officeServices',
             'stats',
-            'notifications'
+            'notifications',
+            'unreadNotificationsCount'
         ));
     }
 }

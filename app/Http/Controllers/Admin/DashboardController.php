@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\ApplicationTimelineService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -10,7 +11,7 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, ApplicationTimelineService $timelineService): View
     {
         $admin = $request->user();
 
@@ -51,25 +52,17 @@ class DashboardController extends Controller
             ->where('status', 'active')
             ->count();
 
+        $lateApplications = $timelineService->lateApplications($applications);
+
         $stats = [
             'totalTransactions' => $applications->count(),
             'inProcess' => $applications->where('status', 'in_process')->count(),
             'pendingSchedules' => $appointments->whereIn('status', ['pending', 'requested'])->count(),
             'waitingDocuments' => $documentRequests->whereIn('status', ['pending', 'rejected'])->count(),
-            'late' => $applications
-                ->filter(fn ($application) => in_array($application->status, ['submitted', 'in_process', 'waiting_client', 'waiting_document'], true)
-                    && $application->updated_at
-                    && Carbon::parse($application->updated_at)->lt(now()->subDays(7)))
-                ->count(),
+            'late' => $lateApplications->count(),
             'staffPresentToday' => $attendanceToday->where('status', 'present')->count(),
             'activeStaff' => $activeStaffCount,
         ];
-
-        $lateApplications = $applications
-            ->filter(fn ($application) => in_array($application->status, ['submitted', 'in_process', 'waiting_client', 'waiting_document'], true)
-                && $application->updated_at
-                && Carbon::parse($application->updated_at)->lt(now()->subDays(7)))
-            ->values();
 
         $weekStart = now()->startOfWeek();
         $weekEnd = now()->endOfWeek();

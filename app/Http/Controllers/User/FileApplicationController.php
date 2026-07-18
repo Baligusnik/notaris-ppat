@@ -8,6 +8,7 @@ use App\Models\ApplicationDocument;
 use App\Models\FileApplication;
 use App\Models\OfficeService;
 use App\Services\AuditTrailService;
+use App\Services\DatabaseNotificationService;
 use App\Services\ServiceWorkflowService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Http\RedirectResponse;
@@ -35,7 +36,7 @@ class FileApplicationController extends Controller
         ]));
     }
 
-    public function store(Request $request, AuditTrailService $auditTrail, ServiceWorkflowService $workflowService): RedirectResponse
+    public function store(Request $request, AuditTrailService $auditTrail, ServiceWorkflowService $workflowService, DatabaseNotificationService $notifications): RedirectResponse
     {
         $validated = $request->validate(array_merge([
             'service_code' => ['nullable', 'string', 'max:120'],
@@ -122,6 +123,24 @@ class FileApplicationController extends Controller
             'new_status' => $application->status,
             'has_documents' => $application->applicationDocuments()->exists(),
         ]);
+
+        $notifications->notify(
+            $user,
+            'application.created',
+            'Pengajuan berhasil dibuat',
+            "Berkas {$application->file_number} berhasil diterima sistem.",
+            route('user.dashboard', ['open' => 'applications'], false),
+            ['file_application_id' => $application->id],
+        );
+
+        $notifications->notifyMany(
+            $notifications->internalRecipients(),
+            'application.created',
+            'Pengajuan baru',
+            "{$user->name} membuat pengajuan {$application->file_number}.",
+            route('admin.applications.show', $application, false),
+            ['file_application_id' => $application->id, 'service_code' => $application->service_code],
+        );
 
         return redirect()
             ->route('user.dashboard')
