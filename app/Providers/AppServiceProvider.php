@@ -4,9 +4,11 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Models\DeedNumbering;
+use App\Models\RepertoriumExport;
 use App\Models\RepertoriumPeriod;
 use App\Policies\MaintenancePolicy;
 use App\Policies\RepertoriumEntryPolicy;
+use App\Policies\RepertoriumExportPolicy;
 use App\Policies\RepertoriumPeriodPolicy;
 use App\Services\MaintenanceAccessService;
 use Illuminate\Support\Facades\Gate;
@@ -28,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(DeedNumbering::class, RepertoriumEntryPolicy::class);
+        Gate::policy(RepertoriumExport::class, RepertoriumExportPolicy::class);
         Gate::policy(RepertoriumPeriod::class, RepertoriumPeriodPolicy::class);
 
         Gate::define('maintenance.access', function (User $user): bool {

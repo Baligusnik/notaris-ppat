@@ -38,6 +38,11 @@ class RepertoriumPeriod extends Model
         return $this->hasMany(DeedNumbering::class, 'repertorium_period_id');
     }
 
+    public function exports(): HasMany
+    {
+        return $this->hasMany(RepertoriumExport::class, 'repertorium_period_id');
+    }
+
     public function openedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'opened_by');

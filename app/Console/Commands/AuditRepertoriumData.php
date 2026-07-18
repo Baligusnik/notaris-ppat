@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\RepertoriumType;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -21,6 +22,39 @@ class AuditRepertoriumData extends Command
             ->get();
 
         $withoutPeriod = DB::table('deed_numberings')->whereNull('repertorium_period_id')->count();
+        $legacyCandidates = DB::table('deed_numberings')
+            ->select('id', 'category', 'type', 'deed_number', 'deed_title', 'deed_date', 'entry_date', 'party_primary', 'party_secondary', 'monthly_number')
+            ->whereNull('repertorium_period_id')
+            ->orderBy('deed_date')
+            ->get()
+            ->map(function ($row) {
+                $date = $row->entry_date ?: $row->deed_date;
+                $type = RepertoriumType::normalize($row->type ?: $row->category);
+                $missing = collect(RepertoriumType::requiredFields($type))
+                    ->reject(fn ($field) => $field === 'deed_number')
+                    ->filter(function ($field) use ($row): bool {
+                        return match ($field) {
+                            'entry_date' => blank($row->entry_date ?: $row->deed_date),
+                            'document_title' => blank($row->deed_title),
+                            'party_names', 'signer_name', 'party_primary' => blank($row->party_primary),
+                            'party_secondary' => blank($row->party_secondary),
+                            'letter_date', 'registered_date', 'protested_to', 'protester', 'instrument_date', 'due_date', 'ppat_deed_type' => true,
+                            default => false,
+                        };
+                    })
+                    ->values()
+                    ->all();
+
+                return [
+                    'id' => $row->id,
+                    'legacy_category' => $row->category,
+                    'candidate_type' => $type,
+                    'candidate_year' => $date ? substr((string) $date, 0, 4) : null,
+                    'candidate_month' => $date ? (int) substr((string) $date, 5, 2) : null,
+                    'missing_required_fields' => $missing,
+                    'migration_readiness' => $type && $date && $missing === [] ? 'ready' : 'needs_review',
+                ];
+            });
         $duplicates = DB::table('deed_numberings')
             ->select('category', 'deed_number', 'deed_date')
             ->whereNotNull('deed_number')
@@ -44,6 +78,7 @@ class AuditRepertoriumData extends Command
             'total' => DB::table('deed_numberings')->count(),
             'without_period' => $withoutPeriod,
             'by_category' => $byCategory,
+            'legacy_candidates' => $legacyCandidates,
             'duplicates' => $duplicates,
             'periods' => DB::table('repertorium_periods')->selectRaw('type, status, count(*) as total')->groupBy('type', 'status')->get(),
         ];
@@ -54,6 +89,8 @@ class AuditRepertoriumData extends Command
         $this->table(['Kategori', 'Jumlah'], $byCategory->map(fn ($row) => [$row->category ?? '-', $row->total])->all());
         $this->line("Belum terkait periode: {$withoutPeriod}");
         $this->line('Duplikasi nomor/tahun: '.$duplicates->count());
+        $this->line('Kandidat legacy siap migrasi: '.$legacyCandidates->where('migration_readiness', 'ready')->count());
+        $this->line('Kandidat legacy perlu review: '.$legacyCandidates->where('migration_readiness', 'needs_review')->count());
         $this->info('Laporan: storage/app/'.$path);
 
         return self::SUCCESS;

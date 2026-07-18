@@ -118,6 +118,11 @@ class User extends Authenticatable
         return $this->hasMany(RepertoriumPeriod::class, 'locked_by');
     }
 
+    public function generatedRepertoriumExports(): HasMany
+    {
+        return $this->hasMany(RepertoriumExport::class, 'generated_by');
+    }
+
     public function progressUpdates(): HasMany
     {
         return $this->hasMany(FileProgressStep::class, 'updated_by');

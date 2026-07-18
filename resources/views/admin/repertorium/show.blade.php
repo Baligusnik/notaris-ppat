@@ -22,9 +22,23 @@
             <p>{{ $typeLabel }}</p>
             <h1>{{ $monthNames[$period->month] ?? $period->month }} {{ $period->year }}</h1>
             <small>Status periode: <strong>{{ $statusLabels[$period->status] ?? $period->status }}</strong> @if($period->isNihil()) · NIHIL @endif</small>
+            @if($exportPreview['is_draft'] ?? false)
+                <br><small><strong>DRAFT - PERIODE BELUM DIKUNCI / TEMPLATE BELUM FINAL</strong></small>
+            @endif
         </div>
         <div class="rep-actions">
             <a class="rep-btn light" href="{{ route('admin.repertorium.index') }}">Kembali</a>
+            <a class="rep-btn light" href="{{ route('admin.repertorium.periods.preview', $period) }}">Preview</a>
+            <form method="POST" action="{{ route('admin.repertorium.exports.pdf', $period) }}">
+                @csrf
+                @if($exportPreview['is_draft'] ?? false)<input type="hidden" name="draft" value="1">@endif
+                <button class="rep-btn" type="submit">{{ ($exportPreview['is_draft'] ?? false) ? 'Export Draft PDF' : 'Export PDF' }}</button>
+            </form>
+            <form method="POST" action="{{ route('admin.repertorium.exports.excel', $period) }}">
+                @csrf
+                @if($exportPreview['is_draft'] ?? false)<input type="hidden" name="draft" value="1">@endif
+                <button class="rep-btn" type="submit">{{ ($exportPreview['is_draft'] ?? false) ? 'Export Draft Excel' : 'Export Excel' }}</button>
+            </form>
             @can('lock', $period)
                 <form method="POST" action="{{ route('notaris.repertorium.periods.lock', $period) }}">
                     @csrf
@@ -62,6 +76,22 @@
         <div><small>Periode</small><h3>{{ $monthNames[$period->month] ?? $period->month }} {{ $period->year }}</h3></div>
         <div><small>Status</small><h3>{{ $statusLabels[$period->status] ?? $period->status }}</h3></div>
         <div><small>Jumlah Entry</small><h3>{{ $period->entries()->count() }} @if($period->isNihil())<span class="rep-badge nihil">NIHIL</span>@endif</h3></div>
+    </section>
+
+    <section class="rep-card">
+        <h2>Validasi Data Export</h2>
+        <table class="rep-table">
+            <thead><tr><th>Pemeriksaan</th><th>Status</th><th>Keterangan</th></tr></thead>
+            <tbody>
+            @foreach(($exportPreview['validation_report'] ?? []) as $check)
+                <tr>
+                    <td>{{ $check['check'] }}</td>
+                    <td><span class="rep-badge {{ $check['status'] }}">{{ strtoupper($check['status']) }}</span></td>
+                    <td>{{ $check['message'] }}</td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table>
     </section>
 
     @can('create', [App\Models\DeedNumbering::class, $period])
@@ -182,6 +212,38 @@
             </tbody>
         </table>
         {{ $entries->links() }}
+    </section>
+
+    <section class="rep-card">
+        <h2>Histori Export</h2>
+        <table class="rep-table">
+            <thead>
+            <tr>
+                <th>Waktu</th>
+                <th>Format</th>
+                <th>Draft/Final</th>
+                <th>Template</th>
+                <th>Pembuat</th>
+                <th>Ukuran</th>
+                <th>Download</th>
+            </tr>
+            </thead>
+            <tbody>
+            @forelse($exports as $export)
+                <tr>
+                    <td>{{ $export->generated_at?->format('d/m/Y H:i') ?? '-' }}</td>
+                    <td>{{ strtoupper($export->format) }}</td>
+                    <td>{{ $export->is_draft ? 'Draft' : 'Final' }}</td>
+                    <td>{{ $export->template_version }}</td>
+                    <td>{{ $export->generatedBy?->name ?? '-' }}</td>
+                    <td>{{ number_format($export->file_size / 1024, 1) }} KB</td>
+                    <td><a class="rep-btn light" href="{{ route('admin.repertorium.exports.download', $export) }}">Download</a></td>
+                </tr>
+            @empty
+                <tr><td colspan="7">Belum ada histori export.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
     </section>
 </main>
 </body>

@@ -13,6 +13,7 @@ use App\Models\FileApplication;
 use App\Models\RepertoriumPeriod;
 use App\Services\AuditTrailService;
 use App\Services\RepertoriumNumberingService;
+use App\Services\RepertoriumExportService;
 use App\Services\RepertoriumSnapshotService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,7 +55,7 @@ class RepertoriumController extends Controller
         return $this->index($request);
     }
 
-    public function show(RepertoriumPeriod $period): View
+    public function show(RepertoriumPeriod $period, RepertoriumExportService $exports): View
     {
         Gate::authorize('view', $period);
 
@@ -74,10 +75,12 @@ class RepertoriumController extends Controller
         return view('admin.repertorium.show', [
             'period' => $period,
             'entries' => $entries,
+            'exports' => $period->exports()->with('generatedBy:id,name')->latest('generated_at')->limit(10)->get(),
             'applications' => $applications,
             'type' => RepertoriumType::normalize($period->type),
             'typeLabel' => RepertoriumType::label($period->type),
             'requiredFields' => RepertoriumType::requiredFields($period->type),
+            'exportPreview' => $exports->periodDocument($period, request()->user()),
         ]);
     }
 

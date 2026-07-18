@@ -9,6 +9,8 @@ use App\Http\Controllers\Admin\AttendanceController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DeedNumberingController;
 use App\Http\Controllers\Admin\RepertoriumController;
+use App\Http\Controllers\Admin\RepertoriumExportController;
+use App\Http\Controllers\Admin\RepertoriumReportController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\SocialLoginController;
 use App\Http\Controllers\Notaris\AppointmentController as NotarisAppointmentController;
@@ -104,9 +106,49 @@ Route::get('/dashboard/admin/repertorium', [RepertoriumController::class, 'index
     ->middleware(['auth', 'role:admin,staff,notary'])
     ->name('admin.repertorium.index');
 
+Route::get('/dashboard/admin/repertorium/reports', [RepertoriumReportController::class, 'index'])
+    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->name('admin.repertorium.reports.index');
+
+Route::post('/dashboard/admin/repertorium/reports/monthly/exports/pdf', [RepertoriumReportController::class, 'exportMonthlyPdf'])
+    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->name('admin.repertorium.reports.monthly.pdf');
+
+Route::post('/dashboard/admin/repertorium/reports/monthly/exports/excel', [RepertoriumReportController::class, 'exportMonthlyExcel'])
+    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->name('admin.repertorium.reports.monthly.excel');
+
+Route::post('/dashboard/admin/repertorium/reports/annual/exports/pdf', [RepertoriumReportController::class, 'exportAnnualPdf'])
+    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->name('admin.repertorium.reports.annual.pdf');
+
+Route::post('/dashboard/admin/repertorium/reports/annual/exports/excel', [RepertoriumReportController::class, 'exportAnnualExcel'])
+    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->name('admin.repertorium.reports.annual.excel');
+
 Route::get('/dashboard/admin/repertorium/archive', [RepertoriumController::class, 'archive'])
     ->middleware(['auth', 'role:admin,staff,notary'])
     ->name('admin.repertorium.archive');
+
+Route::get('/dashboard/admin/repertorium/periods/{period}/preview', [RepertoriumExportController::class, 'preview'])
+    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->name('admin.repertorium.periods.preview');
+
+Route::post('/dashboard/admin/repertorium/periods/{period}/exports/pdf', [RepertoriumExportController::class, 'exportPdf'])
+    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->name('admin.repertorium.exports.pdf');
+
+Route::post('/dashboard/admin/repertorium/periods/{period}/exports/excel', [RepertoriumExportController::class, 'exportExcel'])
+    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->name('admin.repertorium.exports.excel');
+
+Route::get('/dashboard/admin/repertorium/exports/{export}/download', [RepertoriumExportController::class, 'download'])
+    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->name('admin.repertorium.exports.download');
+
+Route::get('/dashboard/admin/repertorium/exports', [RepertoriumExportController::class, 'index'])
+    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->name('admin.repertorium.exports.index');
 
 Route::get('/dashboard/admin/repertorium/{period}', [RepertoriumController::class, 'show'])
     ->middleware(['auth', 'role:admin,staff,notary'])
@@ -155,6 +197,10 @@ Route::get('/dashboard/notaris/audit-trails', [NotarisAuditTrailController::clas
 Route::get('/dashboard/notaris/repertorium', [RepertoriumController::class, 'index'])
     ->middleware(['auth', 'role:notary'])
     ->name('notaris.repertorium.index');
+
+Route::get('/dashboard/notaris/repertorium/exports', [RepertoriumExportController::class, 'index'])
+    ->middleware(['auth', 'role:notary'])
+    ->name('notaris.repertorium.exports.index');
 
 Route::post('/dashboard/notaris/repertorium/periods', [RepertoriumPeriodController::class, 'store'])
     ->middleware(['auth', 'role:notary'])

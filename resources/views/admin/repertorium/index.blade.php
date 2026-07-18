@@ -24,6 +24,8 @@
         <div class="rep-actions">
             <a class="rep-btn light" href="{{ route('admin.dashboard') }}">Dashboard</a>
             <a class="rep-btn light" href="{{ route('admin.repertorium.archive') }}">Arsip</a>
+            <a class="rep-btn light" href="{{ route('admin.repertorium.reports.index') }}">Laporan</a>
+            <a class="rep-btn light" href="{{ route('admin.repertorium.exports.index') }}">Histori Export</a>
         </div>
     </header>
 
