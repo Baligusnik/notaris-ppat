@@ -8,11 +8,13 @@ use App\Http\Controllers\Admin\AppointmentController;
 use App\Http\Controllers\Admin\AttendanceController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DeedNumberingController;
+use App\Http\Controllers\Admin\RepertoriumController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\SocialLoginController;
 use App\Http\Controllers\Notaris\AppointmentController as NotarisAppointmentController;
 use App\Http\Controllers\Notaris\AuditTrailController as NotarisAuditTrailController;
 use App\Http\Controllers\Notaris\DashboardController as NotarisDashboardController;
+use App\Http\Controllers\Notaris\RepertoriumPeriodController;
 use App\Http\Controllers\Notaris\StaffApprovalController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\Public\ContactController;
@@ -98,6 +100,30 @@ Route::post('/dashboard/admin/deed-numberings/check', [DeedNumberingController::
     ->middleware(['auth', 'role:admin,staff'])
     ->name('admin.deed-numberings.check');
 
+Route::get('/dashboard/admin/repertorium', [RepertoriumController::class, 'index'])
+    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->name('admin.repertorium.index');
+
+Route::get('/dashboard/admin/repertorium/archive', [RepertoriumController::class, 'archive'])
+    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->name('admin.repertorium.archive');
+
+Route::get('/dashboard/admin/repertorium/{period}', [RepertoriumController::class, 'show'])
+    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->name('admin.repertorium.show');
+
+Route::post('/dashboard/admin/repertorium/periods/{period}/entries', [RepertoriumController::class, 'storeEntry'])
+    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->name('admin.repertorium.entries.store');
+
+Route::patch('/dashboard/admin/repertorium/entries/{entry}', [RepertoriumController::class, 'update'])
+    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->name('admin.repertorium.entries.update');
+
+Route::delete('/dashboard/admin/repertorium/entries/{entry}', [RepertoriumController::class, 'destroy'])
+    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->name('admin.repertorium.entries.destroy');
+
 Route::post('/dashboard/admin/attendance', [AttendanceController::class, 'store'])
     ->middleware(['auth', 'role:admin,staff'])
     ->name('admin.attendance.store');
@@ -125,6 +151,22 @@ Route::get('/dashboard/notaris', [NotarisDashboardController::class, 'index'])
 Route::get('/dashboard/notaris/audit-trails', [NotarisAuditTrailController::class, 'index'])
     ->middleware(['auth', 'role:notary'])
     ->name('notaris.audit-trails.index');
+
+Route::get('/dashboard/notaris/repertorium', [RepertoriumController::class, 'index'])
+    ->middleware(['auth', 'role:notary'])
+    ->name('notaris.repertorium.index');
+
+Route::post('/dashboard/notaris/repertorium/periods', [RepertoriumPeriodController::class, 'store'])
+    ->middleware(['auth', 'role:notary'])
+    ->name('notaris.repertorium.periods.store');
+
+Route::post('/dashboard/notaris/repertorium/periods/{period}/lock', [RepertoriumPeriodController::class, 'lock'])
+    ->middleware(['auth', 'role:notary'])
+    ->name('notaris.repertorium.periods.lock');
+
+Route::post('/dashboard/notaris/repertorium/periods/{period}/unlock', [RepertoriumPeriodController::class, 'unlock'])
+    ->middleware(['auth', 'role:notary'])
+    ->name('notaris.repertorium.periods.unlock');
 
 Route::post('/dashboard/notaris/appointments/{appointment}/approve', [NotarisAppointmentController::class, 'approve'])
     ->middleware(['auth', 'role:notary'])

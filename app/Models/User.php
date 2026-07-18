@@ -103,6 +103,21 @@ class User extends Authenticatable
         return $this->hasMany(DeedNumbering::class, 'created_by');
     }
 
+    public function updatedDeedNumberings(): HasMany
+    {
+        return $this->hasMany(DeedNumbering::class, 'updated_by');
+    }
+
+    public function openedRepertoriumPeriods(): HasMany
+    {
+        return $this->hasMany(RepertoriumPeriod::class, 'opened_by');
+    }
+
+    public function lockedRepertoriumPeriods(): HasMany
+    {
+        return $this->hasMany(RepertoriumPeriod::class, 'locked_by');
+    }
+
     public function progressUpdates(): HasMany
     {
         return $this->hasMany(FileProgressStep::class, 'updated_by');
