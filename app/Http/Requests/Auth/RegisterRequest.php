@@ -24,7 +24,7 @@ class RegisterRequest extends FormRequest
                 'required',
                 Rule::in(['user', 'client', 'staff', 'notary', 'notaris']),
                 function (string $attribute, mixed $value, \Closure $fail): void {
-                    if (in_array($value, ['notary', 'notaris'], true) && User::query()->where('role', 'notary')->exists()) {
+                    if (in_array($value, ['notary', 'notaris'], true) && User::query()->whereIn('role', ['notary', 'notaris'])->exists()) {
                         $fail('Akun Notaris utama sudah tersedia. Pendaftaran Notaris tidak dapat dilakukan lagi.');
                     }
                 },

@@ -21,12 +21,12 @@ class MaintenanceCenterTest extends TestCase
 
         Config::set('noms.maintenance_password_hash', Hash::make('maintenance-secret'));
         Config::set('maintenance.session_key', 'maintenance_verified_at');
-        Config::set('maintenance.super_admin_roles', ['notary', 'super_admin']);
+        Config::set('maintenance.super_admin_roles', ['notary']);
         Config::set('maintenance.ip_whitelist', []);
         Storage::fake('local');
     }
 
-    public function test_super_admin_can_access_maintenance(): void
+    public function test_notary_can_access_maintenance(): void
     {
         $user = $this->makeUser('notary');
 

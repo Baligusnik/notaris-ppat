@@ -93,6 +93,16 @@ class AuthRecoveryTest extends TestCase
         $this->assertDatabaseMissing('password_reset_tokens', [
             'email' => $user->email,
         ]);
+        $this->assertDatabaseHas('audit_events', [
+            'action' => 'auth.password_reset',
+            'object_type' => 'auth',
+            'status' => 'success',
+        ]);
+
+        $metadata = DB::table('audit_events')->where('action', 'auth.password_reset')->value('metadata');
+        $this->assertIsString($metadata);
+        $this->assertStringNotContainsString($token, $metadata);
+        $this->assertStringNotContainsString('new-password', $metadata);
 
         $this->withSession(['auth_captcha_answer' => 9])
             ->post(route('password.update'), [
@@ -103,5 +113,11 @@ class AuthRecoveryTest extends TestCase
             ])
             ->assertRedirect()
             ->assertSessionHas('recovery_warning', 'Tautan reset password tidak valid atau sudah kedaluwarsa.');
+
+        $this->assertDatabaseHas('audit_events', [
+            'action' => 'auth.password_reset_failed',
+            'object_type' => 'auth',
+            'status' => 'failed',
+        ]);
     }
 }

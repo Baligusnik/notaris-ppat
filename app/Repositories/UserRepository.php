@@ -33,7 +33,7 @@ class UserRepository
      */
     public function notaryExists(): bool
     {
-        return User::query()->where('role', 'notary')->exists();
+        return User::query()->whereIn('role', ['notary', 'notaris'])->exists();
     }
 
     /**

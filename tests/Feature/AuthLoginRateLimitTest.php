@@ -95,7 +95,7 @@ class AuthLoginRateLimitTest extends TestCase
 
         $this->assertDatabaseHas('users', [
             'email' => 'client@example.test',
-            'role' => 'user',
+            'role' => 'client',
             'status' => 'active',
         ]);
     }

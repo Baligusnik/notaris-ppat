@@ -49,7 +49,7 @@ class MaintenancePolicy
     private function superAdminCan(User $user, string $permission): bool
     {
         return $user->isActive()
-            && $user->hasRole(config('maintenance.super_admin_roles', ['notary', 'super_admin']))
+            && $user->hasRole(config('maintenance.super_admin_roles', ['notary']))
             && $user->hasPermission($permission);
     }
 }

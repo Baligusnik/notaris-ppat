@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Services\Auth\CaptchaService;
 use App\Services\Auth\PasswordResetService;
+use App\Services\AuditTrailService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,6 +16,7 @@ class ResetPasswordController extends Controller
     public function __construct(
         private readonly PasswordResetService $passwords,
         private readonly CaptchaService $captcha,
+        private readonly AuditTrailService $auditTrail,
     ) {
     }
 
@@ -47,10 +49,19 @@ class ResetPasswordController extends Controller
         $result = $this->passwords->resetPassword($request, $validated['token'], $validated['password']);
 
         if (! $result['success']) {
+            $this->auditTrail->record($request, 'auth.password_reset_failed', 'failed', 'auth', null, [
+                'reason' => 'reset service rejected request',
+            ]);
+
             return back()
                 ->withInput($request->only('token'))
                 ->with('recovery_warning', $result['message']);
         }
+
+        $this->auditTrail->record($request, 'auth.password_reset', 'success', 'auth', null, [
+            'token' => $validated['token'],
+            'password' => '[handled by reset service]',
+        ]);
 
         return redirect()
             ->route('login')

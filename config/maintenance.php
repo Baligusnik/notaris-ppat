@@ -6,7 +6,7 @@ return [
     'session_key' => 'maintenance_verified_at',
     'session_timeout_minutes' => (int) env('MAINTENANCE_SESSION_TIMEOUT', 15),
     'allowed_roles' => array_filter(array_map('trim', explode(',', env('MAINTENANCE_ALLOWED_ROLES', 'notary')))),
-    'super_admin_roles' => array_filter(array_map('trim', explode(',', env('MAINTENANCE_SUPER_ADMIN_ROLES', 'notary,super_admin')))),
+    'super_admin_roles' => array_filter(array_map('trim', explode(',', env('MAINTENANCE_SUPER_ADMIN_ROLES', 'notary')))),
     'required_permission' => env('MAINTENANCE_REQUIRED_PERMISSION', 'maintenance.access'),
     'ip_whitelist' => config('noms.maintenance_ip_whitelist', []),
     'backup_disk' => env('MAINTENANCE_BACKUP_DISK', config('noms.backup_private_disk', 'local')),

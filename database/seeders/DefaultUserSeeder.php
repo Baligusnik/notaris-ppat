@@ -38,7 +38,7 @@ class DefaultUserSeeder extends Seeder
                 'name' => env('DEFAULT_CLIENT_NAME', 'Klien Demo'),
                 'email' => env('DEFAULT_CLIENT_EMAIL', 'user@notarisppat.local'),
                 'phone' => env('DEFAULT_CLIENT_PHONE', '080000000004'),
-                'role' => 'user',
+                'role' => 'client',
             ],
         ];
 

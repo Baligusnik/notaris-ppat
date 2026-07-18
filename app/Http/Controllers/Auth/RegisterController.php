@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Enums\UserRole;
 use App\Services\AuditTrailService;
 use App\Services\AuthenticationService;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +26,18 @@ class RegisterController extends Controller
     {
         return view('auth.register', [
             'notaryExists' => $this->authentication->notaryExists(),
+        ]);
+    }
+
+    public function checkNotary(): JsonResponse
+    {
+        $registered = $this->authentication->notaryExists();
+
+        return response()->json([
+            'registered' => $registered,
+            'message' => $registered
+                ? 'Akun notaris sudah pernah terdaftar. Registrasi notaris baru dikunci untuk keamanan.'
+                : 'Akun notaris belum terdaftar. Registrasi dapat dilanjutkan.',
         ]);
     }
 
@@ -91,24 +104,26 @@ class RegisterController extends Controller
             'role' => $role,
         ]);
 
-        $this->logRegister(match ($user->role) {
+        $normalizedRole = $user->normalizedRole();
+
+        $this->logRegister(match ($normalizedRole) {
             'staff' => 'register.staff_pending',
             'notary' => 'register.notary_success',
             default => 'register.user_success',
         }, $request, $user->id);
-        $this->audit->record($request, match ($user->role) {
+        $this->audit->record($request, match ($normalizedRole) {
             'staff' => 'register.staff_pending',
             'notary' => 'register.notary_success',
             default => 'register.user_success',
         }, 'success', 'user', (string) $user->id, [
             'email' => $user->email,
-            'role' => $user->role,
+            'role' => $normalizedRole,
             'approval_status' => $user->approval_status,
         ]);
 
         return redirect()
             ->route('login')
-            ->with('registered', match ($user->role) {
+            ->with('registered', match ($normalizedRole) {
                 'staff' => 'Akun staff berhasil dibuat dan sedang menunggu persetujuan Notaris.',
                 'notary' => 'Akun Notaris utama berhasil dibuat. Silakan masuk.',
                 default => 'Akun klien berhasil dibuat. Silakan masuk.',
@@ -141,11 +156,7 @@ class RegisterController extends Controller
 
     private function normalizeRole(string $role): string
     {
-        return match ($role) {
-            'client' => 'user',
-            'notaris' => 'notary',
-            default => $role,
-        };
+        return UserRole::storageValue($role) ?? $role;
     }
 
     private function logRegister(string $event, Request $request, ?int $userId = null): void

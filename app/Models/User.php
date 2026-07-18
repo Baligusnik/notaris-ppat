@@ -3,10 +3,14 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\AccountStatus;
+use App\Enums\StaffApprovalStatus;
+use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -53,17 +57,80 @@ class User extends Authenticatable
 
     public function isActive(): bool
     {
-        return $this->status === 'active';
+        if (! AccountStatus::canLogin($this->status)) {
+            return false;
+        }
+
+        if ($this->isStaff() && ! StaffApprovalStatus::isApproved($this->approval_status)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->normalizedRole() === UserRole::Staff->value;
+    }
+
+    public function normalizedRole(): ?string
+    {
+        return UserRole::normalize($this->role);
+    }
+
+    public function fileApplications(): HasMany
+    {
+        return $this->hasMany(FileApplication::class);
+    }
+
+    public function uploadedDocuments(): HasMany
+    {
+        return $this->hasMany(ApplicationDocument::class, 'uploaded_by');
+    }
+
+    public function verifiedDocuments(): HasMany
+    {
+        return $this->hasMany(ApplicationDocument::class, 'verified_by');
+    }
+
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class);
+    }
+
+    public function createdDeedNumberings(): HasMany
+    {
+        return $this->hasMany(DeedNumbering::class, 'created_by');
+    }
+
+    public function progressUpdates(): HasMany
+    {
+        return $this->hasMany(FileProgressStep::class, 'updated_by');
+    }
+
+    public function documentRequests(): HasMany
+    {
+        return $this->hasMany(DocumentRequest::class, 'requested_by');
+    }
+
+    public function verifiedDocumentRequests(): HasMany
+    {
+        return $this->hasMany(DocumentRequest::class, 'verified_by');
     }
 
     public function hasRole(string|array $roles): bool
     {
-        return in_array($this->role, (array) $roles, true);
+        $normalizedRoles = array_map(
+            fn (string $role) => UserRole::normalize($role),
+            (array) $roles,
+        );
+
+        return in_array($this->normalizedRole(), $normalizedRoles, true);
     }
 
     public function hasPermission(string $permission): bool
     {
         return str_starts_with($permission, 'maintenance.')
-            && $this->hasRole(config('maintenance.super_admin_roles', ['notary', 'super_admin']));
+            && $this->hasRole(config('maintenance.super_admin_roles', ['notary']));
     }
 }

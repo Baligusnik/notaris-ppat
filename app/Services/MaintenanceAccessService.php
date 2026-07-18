@@ -17,7 +17,7 @@ class MaintenanceAccessService
      */
     public function userCanAccess(User $user): bool
     {
-        return in_array($user->role, config('maintenance.allowed_roles', ['notary']), true);
+        return $user->hasRole(config('maintenance.allowed_roles', ['notary']));
     }
 
     /**

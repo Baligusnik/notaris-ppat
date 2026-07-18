@@ -22,8 +22,8 @@ class EnsureMaintenanceAccess
 
         abort_unless($user && method_exists($user, 'isActive') && $user->isActive(), 403, 'Akun belum aktif.');
 
-        $allowedRoles = config('maintenance.super_admin_roles', ['notary', 'super_admin']);
-        abort_unless($user->hasRole($allowedRoles), 403, 'Hanya super admin/notaris yang dapat mengakses SOC.');
+        $allowedRoles = config('maintenance.super_admin_roles', ['notary']);
+        abort_unless($user->hasRole($allowedRoles), 403, 'Hanya notaris yang dapat mengakses SOC.');
 
         $permission = config('maintenance.required_permission', 'maintenance.access');
         abort_unless($this->userHasPermission($user, $permission), 403, 'Permission maintenance.access diperlukan.');
@@ -44,6 +44,6 @@ class EnsureMaintenanceAccess
             return $user->hasPermission($permission);
         }
 
-        return $permission === 'maintenance.access' && $user->hasRole(config('maintenance.super_admin_roles', ['notary', 'super_admin']));
+        return $permission === 'maintenance.access' && $user->hasRole(config('maintenance.super_admin_roles', ['notary']));
     }
 }

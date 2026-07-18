@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\AccountStatus;
+use App\Enums\StaffApprovalStatus;
+use App\Enums\UserRole;
 use App\Models\User;
 use App\Repositories\UserRepository;
 use App\Services\Maintenance\EmergencyModeService;
@@ -41,7 +44,7 @@ class AuthenticationService
         /** @var User $user */
         $user = Auth::user();
 
-        if ($this->emergencyMode->isEnabled() && ! $user->hasRole(['notary', 'super_admin'])) {
+        if ($this->emergencyMode->isEnabled() && ! $user->hasRole([UserRole::Notary->value])) {
             Auth::logout();
 
             throw ValidationException::withMessages([
@@ -68,7 +71,7 @@ class AuthenticationService
     public function dashboardRouteFor(User $user): string
     {
         return match ($user->role) {
-            'notary' => route('notaris.dashboard'),
+            'notary', 'notaris' => route('notaris.dashboard'),
             'admin', 'staff' => route('admin.dashboard'),
             default => route('user.dashboard'),
         };
@@ -119,7 +122,9 @@ class AuthenticationService
      */
     public function register(array $data): User
     {
-        if ($data['role'] === 'notary' && $this->users->notaryExists()) {
+        $role = UserRole::storageValue($data['role']);
+
+        if ($role === UserRole::Notary->value && $this->users->notaryExists()) {
             throw ValidationException::withMessages([
                 'role' => 'Akun notaris hanya dapat dibuat satu kali.',
             ]);
@@ -131,11 +136,11 @@ class AuthenticationService
             'phone' => $data['phone'] ?? null,
             'position' => $data['position'] ?? null,
             'password' => Hash::make($data['password']),
-            'role' => $data['role'],
-            'status' => $data['role'] === 'staff' ? 'pending' : 'active',
-            'approval_status' => $data['role'] === 'staff' ? 'pending' : 'approved',
-            'approved_at' => $data['role'] === 'staff' ? null : now(),
-            'is_primary_notary' => $data['role'] === 'notary',
+            'role' => $role,
+            'status' => AccountStatus::Active->value,
+            'approval_status' => $role === UserRole::Staff->value ? StaffApprovalStatus::Pending->value : StaffApprovalStatus::Approved->value,
+            'approved_at' => $role === UserRole::Staff->value ? null : now(),
+            'is_primary_notary' => $role === UserRole::Notary->value,
         ]);
     }
 
@@ -145,12 +150,11 @@ class AuthenticationService
     private function inactiveAccountMessage(User $user): string
     {
         return match (true) {
-            $user->status === 'pending' || $user->approval_status === 'pending' => $user->role === 'staff'
+            $user->approval_status === StaffApprovalStatus::Pending->value => $user->hasRole(UserRole::Staff->value)
                 ? 'Akun staff Anda sedang menunggu persetujuan Notaris.'
                 : 'Akun Anda masih menunggu persetujuan.',
-            $user->status === 'rejected' || $user->approval_status === 'rejected' => 'Akun Anda tidak disetujui. Silakan hubungi kantor.',
-            in_array($user->status, ['inactive', 'blocked', 'resigned'], true) => 'Akun Anda tidak aktif. Silakan hubungi administrator.',
-            $user->role === 'notary' && $user->status === 'pending' => 'Akun notaris belum aktif.',
+            $user->approval_status === StaffApprovalStatus::Rejected->value => 'Akun Anda tidak disetujui. Silakan hubungi kantor.',
+            AccountStatus::normalize($user->status) !== AccountStatus::Active->value => 'Akun Anda tidak aktif. Silakan hubungi administrator.',
             default => 'Akun belum aktif atau sedang diblokir.',
         };
     }

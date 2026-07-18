@@ -29,7 +29,7 @@ Route::prefix('noms/system-center')
         Route::post('/lock', [MaintenanceAuthController::class, 'lock'])
             ->name('lock');
 
-        Route::middleware(['verified', 'role:notary,super_admin', 'permission:maintenance.access', 'maintenance.access'])->group(function (): void {
+        Route::middleware(['verified', 'role:notary', 'permission:maintenance.access', 'maintenance.access'])->group(function (): void {
             Route::get('/', [MaintenanceDashboardController::class, 'index'])
                 ->name('dashboard');
 

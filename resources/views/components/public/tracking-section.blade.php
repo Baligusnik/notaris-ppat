@@ -10,9 +10,11 @@
             </div>
             <div class="form-shell modal-form-shell">
                 <form id="trackingForm" novalidate>
-                    <label for="trackingCode" data-i18n="tracking.code">Kode tracking</label>
                     <div class="inline-form">
-                        <input id="trackingCode" name="trackingCode" placeholder="TRK-2026-0001" data-i18n-placeholder="tracking.placeholder">
+                        <label class="tracking-input-wrap" for="trackingCode">
+                            <span data-i18n="tracking.code">Kode tracking</span>
+                            <input id="trackingCode" name="trackingCode" placeholder="Masukkan kode tracking" data-i18n-placeholder="tracking.placeholder">
+                        </label>
                         <button class="primary-btn" type="submit" data-i18n="tracking.button">Cek Status</button>
                     </div>
                     <p class="error" data-error-for="trackingCode"></p>
