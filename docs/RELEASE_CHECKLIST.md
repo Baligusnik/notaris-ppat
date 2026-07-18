@@ -8,7 +8,8 @@ Keputusan sementara: `READY WITH CONDITIONS`.
 - [x] Route controller utama tersedia.
 - [x] Security headers tersedia.
 - [x] Tidak ada API Flutter.
-- [ ] Static audit final harus ditinjau manual sebelum production.
+- [x] Static audit final RC dijalankan untuk tracked files.
+- [ ] Review manual production tetap wajib sebelum go-live.
 
 ## Database
 
@@ -27,7 +28,8 @@ Keputusan sementara: `READY WITH CONDITIONS`.
 - [x] Restore dry-run tersedia.
 - [ ] CSP masih memakai `unsafe-inline` karena dashboard legacy.
 - [ ] Review `.env` production wajib dilakukan manual.
-- [ ] Patch dependency medium advisory Guzzle/PSR-7 perlu dievaluasi.
+- [x] Patch dependency medium advisory Guzzle/PSR-7 selesai lewat targeted Composer update.
+- [x] `composer audit` wajib bersih sebelum RC ditutup.
 
 ## Functionality
 
@@ -52,15 +54,26 @@ Keputusan sementara: `READY WITH CONDITIONS`.
 - [x] Security.
 - [x] Testing, Black Box, UAT.
 - [x] Release checklist.
+- [x] Paket UAT role client/staff-admin/notaris tersedia.
 
 ## Deployment
 
 - [ ] `.env` production disiapkan.
 - [ ] Database backup dilakukan.
 - [ ] `composer install --no-dev --optimize-autoloader`.
-- [ ] `npm run build`.
-- [ ] `package-lock.json`/dependency frontend perlu disiapkan agar `npm audit` dapat berjalan.
+- [x] `npm run build`.
+- [x] `package-lock.json` tersedia dan `npm audit` dapat berjalan.
+- [x] `npm ci` diverifikasi pada clean temp workspace karena `node_modules` lokal Windows mengunci file native Tailwind setelah build.
 - [ ] `php artisan config:cache route:cache view:cache`.
 - [ ] Queue worker dan scheduler aktif.
 - [ ] Permission storage/bootstrap/cache dicek.
 - [ ] Health check dan rollback plan disiapkan.
+
+## RC 7C Gate
+
+- [x] `php artisan noms:check-production-readiness` tersedia.
+- [x] `php artisan noms:stress-renderers` tersedia.
+- [x] `php artisan noms:calculate-uat-results docs/uat/UAT_RESULT_TEMPLATE.csv` tersedia.
+- [x] Batas awal export terdokumentasi: PDF 500 row, XLSX 1000 row.
+- [ ] UAT nyata dari pengguna kantor belum diisi.
+- [ ] PPAT template belum disetujui final oleh pihak berwenang.

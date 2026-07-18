@@ -17,6 +17,8 @@ FILESYSTEM_DISK=local
 MAIL_MAILER=smtp
 DB_CONNECTION=mysql
 NOMS_VERSION=1.0.0-rc.1
+NOMS_PDF_EXPORT_MAX_ENTRIES=500
+NOMS_XLSX_EXPORT_MAX_ENTRIES=1000
 ```
 
 ## Secret
@@ -30,3 +32,13 @@ Aktifkan HTTPS di reverse proxy/web server. Jika memakai proxy, pastikan konfigu
 ## Queue dan Scheduler
 
 Production perlu menjalankan worker queue dan scheduler Laravel sesuai kebutuhan notifikasi, laporan, backup berkala, dan maintenance.
+
+## Release Readiness
+
+Jalankan pemeriksaan read-only sebelum deployment:
+
+```bash
+php artisan noms:check-production-readiness
+```
+
+Status `BLOCKED` harus ditutup sebelum production. Status `WARNING` boleh tersisa hanya jika sudah disetujui sebagai risiko release, misalnya template PPAT yang menunggu persetujuan legal final.

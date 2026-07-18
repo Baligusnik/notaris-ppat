@@ -13,7 +13,11 @@ php artisan noms:audit-status-values
 php artisan noms:audit-repertorium-data
 composer audit
 composer check-platform-reqs
+npm ci
+npm run build
 npm audit
+php artisan noms:check-production-readiness
+php artisan noms:stress-renderers
 ```
 
 ## End-to-End Matrix
@@ -104,6 +108,46 @@ Pertanyaan notaris: dashboard pengawasan jelas, approval staff mudah, audit muda
 
 Pertanyaan client: pengajuan mudah, tracking jelas, status mudah dipahami, dokumen tambahan jelas, upload mudah, alasan penolakan jelas, appointment mudah, notifikasi membantu, data pribadi terasa aman, sistem memudahkan komunikasi.
 
+Paket UAT RC ada di `docs/uat`:
+
+- `UAT_INSTRUCTIONS.md`
+- `UAT_STAFF_ADMIN.md`
+- `UAT_NOTARY.md`
+- `UAT_CLIENT.md`
+- `UAT_RESULT_TEMPLATE.csv`
+
+Hitung hasil UAT CSV:
+
+```bash
+php artisan noms:calculate-uat-results docs/uat/UAT_RESULT_TEMPLATE.csv
+```
+
 ## Performance and Renderer Stress
 
 Catat response time, query count, memory, ukuran file, dan status untuk dashboard utama, tracking, detail pengajuan, repertorium, export PDF/XLSX, dan laporan operasional. Jangan mengarang hasil; isi setelah pengukuran nyata.
+
+Stress renderer RC dapat dijalankan tanpa data production:
+
+```bash
+php artisan noms:stress-renderers
+```
+
+Batas awal RC:
+
+- PDF repertorium: maksimal 500 row per export.
+- XLSX repertorium: maksimal 1000 row per export.
+
+Volume di atas batas tersebut perlu diuji manual di server staging dengan data representatif sebelum dinaikkan.
+
+Hasil pengukuran lokal RC 7C:
+
+| Format | Row | Status | Ukuran | Durasi |
+| ------ | --- | ------ | ------ | ------ |
+| PDF | 0 | PASS | 1.507 bytes | 0 ms |
+| PDF | 1 | PASS | 1.864 bytes | 0 ms |
+| PDF | 100 | PASS | 23.761 bytes | 3 ms |
+| PDF | 500 | PASS | 114.426 bytes | 20 ms |
+| XLSX | 0 | PASS | 3.978 bytes | 7 ms |
+| XLSX | 1 | PASS | 4.137 bytes | 7 ms |
+| XLSX | 100 | PASS | 8.512 bytes | 12 ms |
+| XLSX | 1000 | PASS | 46.062 bytes | 70 ms |

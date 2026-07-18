@@ -52,15 +52,32 @@
 4. Social login belum aktif.
 5. Pembayaran belum tersedia.
 6. Chat real-time belum tersedia.
-7. Renderer PDF/XLSX internal memiliki batas pengujian yang harus dilaporkan setelah stress test manual.
+7. Renderer PDF/XLSX internal sudah memiliki stress command dan batas RC awal: PDF 500 row, XLSX 1000 row.
 8. File dashboard client lama masih non-UTF8 dan belum dikonversi.
 9. CSP masih mengizinkan inline script/style karena dashboard legacy.
-10. `composer audit` menemukan advisory medium pada `guzzlehttp/guzzle` dan `guzzlehttp/psr7`; update dependency perlu patch terkontrol.
-11. `npm audit` belum bisa dijalankan karena tidak ada lockfile npm.
-12. `npm run build` belum berhasil di mesin ini karena executable `vite` tidak tersedia.
+10. UAT nyata belum diisi oleh pengguna kantor.
+11. `npm ci` di workspace Windows dapat gagal jika file native Tailwind masih terkunci oleh proses sebelumnya; clean temp install sudah diverifikasi.
 
 ## Keputusan
 
 `READY WITH CONDITIONS`.
 
 Alasan: flow utama dan hardening inti sudah tersedia, tetapi RC final masih bergantung pada UAT nyata, review `.env` production, stress test renderer volume besar, dan penyelesaian known issues yang memang tidak diblokir pada tahap ini.
+
+## Tahap 7C
+
+- Dependency advisory Guzzle/PSR-7 ditutup dengan targeted update:
+  - `guzzlehttp/guzzle` menjadi `7.15.0`
+  - `guzzlehttp/psr7` menjadi `2.13.0`
+- Frontend lockfile ditambahkan melalui `package-lock.json`.
+- Script Vite disesuaikan agar stabil pada path Windows yang mengandung karakter `&`.
+- Build frontend tidak lagi bergantung fetch font remote pada waktu compile.
+- Command readiness produksi ditambahkan: `php artisan noms:check-production-readiness`.
+- Command stress renderer ditambahkan: `php artisan noms:stress-renderers`.
+- Command kalkulasi UAT ditambahkan: `php artisan noms:calculate-uat-results docs/uat/UAT_RESULT_TEMPLATE.csv`.
+- Paket UAT role client, staff/admin, dan notaris tersedia di `docs/uat`.
+- Data legacy tetap dipertahankan:
+  - 25 `file_applications.service_code = NULL`
+  - 4 repertorium legacy tanpa periode
+
+Keputusan RC tetap `READY WITH CONDITIONS`: aman untuk kandidat release internal/staging, belum untuk production penuh sampai konfigurasi production, UAT nyata, backup, dan persetujuan template PPAT selesai.
