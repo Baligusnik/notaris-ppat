@@ -15,10 +15,13 @@ Route::get('/system-maintenance', function () {
 })->name('public.emergency-maintenance');
 
 Route::get('/tracking', [TrackingController::class, 'form'])
+    ->middleware('throttle:60,1')
     ->name('public.tracking.form');
 
 Route::post('/tracking', [TrackingController::class, 'search'])
+    ->middleware('throttle:20,1')
     ->name('public.tracking.search');
 
 Route::get('/tracking/{trackingCode}', [TrackingController::class, 'show'])
+    ->middleware('throttle:40,1')
     ->name('public.tracking.show');

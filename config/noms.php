@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'version' => env('NOMS_VERSION', '1.0.0-rc.1'),
     'maintenance_enabled' => filter_var(env('MAINTENANCE_ENABLED', true), FILTER_VALIDATE_BOOL),
     'maintenance_password_hash' => env('MAINTENANCE_PASSWORD_HASH'),
     'maintenance_ip_whitelist' => array_values(array_filter(array_map('trim', explode(',', env('MAINTENANCE_IP_WHITELIST', ''))))),

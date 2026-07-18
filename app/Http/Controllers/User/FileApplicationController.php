@@ -13,6 +13,7 @@ use App\Services\ServiceWorkflowService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -147,13 +148,44 @@ class FileApplicationController extends Controller
             ->with('application_saved', "Pengajuan berhasil disimpan. Nomor berkas {$application->file_number}, kode tracking {$application->tracking_code}.");
     }
 
-    public function show(Request $request, FileApplication $fileApplication): RedirectResponse
+    public function show(Request $request, FileApplication $fileApplication): View
     {
         abort_unless($fileApplication->user_id === $request->user()->id, 403);
 
-        return redirect()->route('user.dashboard', [
-            'open' => 'applications',
-            'application' => $fileApplication->id,
+        $fileApplication->load([
+            'officeService:id,name,category',
+            'progressSteps' => fn ($query) => $query->orderBy('position')->orderBy('created_at'),
+            'documentRequests' => fn ($query) => $query->latest(),
+            'documentRequests.applicationDocument',
+            'applicationDocuments' => fn ($query) => $query->latest(),
+            'appointments' => fn ($query) => $query->orderByDesc('appointment_date')->orderByDesc('appointment_time'),
+        ]);
+
+        return view('user.applications.show', [
+            'application' => $fileApplication,
+            'statusLabels' => $this->statusLabels(),
+            'progressLabels' => $this->progressLabels(),
+            'appointmentLabels' => $this->appointmentLabels(),
+            'documentStatusLabels' => $this->documentStatusLabels(),
+            'transactionRows' => $this->flattenData($fileApplication->transaction_data ?? []),
+            'latestPublicNote' => $fileApplication->progressSteps
+                ->filter(fn ($step) => filled($step->public_note))
+                ->sortByDesc(fn ($step) => $step->updated_at ?? $step->created_at)
+                ->first()?->public_note,
+            'relatedNotifications' => DB::table('notifications')
+                ->where('notifiable_type', \App\Models\User::class)
+                ->where('notifiable_id', $request->user()->id)
+                ->where('data', 'like', '%"file_application_id":'.$fileApplication->id.'%')
+                ->orderByDesc('created_at')
+                ->limit(10)
+                ->get()
+                ->map(function ($notification) {
+                    $data = json_decode((string) $notification->data, true) ?: [];
+                    $notification->title = $data['title'] ?? 'Notifikasi';
+                    $notification->message = $data['body'] ?? '';
+
+                    return $notification;
+                }),
         ]);
     }
 
@@ -447,5 +479,112 @@ class FileApplicationController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function statusLabels(): array
+    {
+        return [
+            'submitted' => 'Diajukan',
+            'in_process' => 'Dalam Proses',
+            'waiting_document' => 'Menunggu Dokumen',
+            'waiting_client' => 'Menunggu Tindakan Anda',
+            'completed' => 'Selesai',
+            'cancelled' => 'Dibatalkan',
+            'rejected' => 'Ditolak',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function progressLabels(): array
+    {
+        return [
+            'pending' => 'Belum Dimulai',
+            'running' => 'Sedang Diproses',
+            'in_progress' => 'Sedang Diproses',
+            'waiting_client' => 'Menunggu Client',
+            'need_document' => 'Perlu Dokumen',
+            'done' => 'Selesai',
+            'completed' => 'Selesai',
+            'cancelled' => 'Dibatalkan',
+            'rejected' => 'Ditolak',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function appointmentLabels(): array
+    {
+        return [
+            'requested' => 'Menunggu ACC',
+            'pending' => 'Menunggu ACC',
+            'approved' => 'Disetujui',
+            'rejected' => 'Ditolak',
+            'alternative_proposed' => 'Jadwal Alternatif',
+            'cancelled' => 'Dibatalkan',
+            'completed' => 'Selesai',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function documentStatusLabels(): array
+    {
+        return [
+            'pending' => 'Menunggu',
+            'uploaded' => 'Diunggah',
+            'approved' => 'Diterima',
+            'verified' => 'Diterima',
+            'rejected' => 'Ditolak',
+            'cancelled' => 'Dibatalkan',
+        ];
+    }
+
+    private function flattenData(array $data, string $prefix = ''): array
+    {
+        $rows = [];
+
+        foreach ($data as $key => $value) {
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            $label = trim($prefix.' '.$this->humanizeKey((string) $key));
+
+            if (is_array($value)) {
+                if ($value === []) {
+                    continue;
+                }
+
+                if (array_is_list($value) && collect($value)->every(fn ($item) => ! is_array($item))) {
+                    $rows[] = ['label' => $label, 'value' => implode(', ', $value)];
+                    continue;
+                }
+
+                $rows = array_merge($rows, $this->flattenData($value, $label));
+                continue;
+            }
+
+            $rows[] = [
+                'label' => $label,
+                'value' => is_bool($value) ? ($value ? 'Ya' : 'Tidak') : (string) $value,
+            ];
+        }
+
+        return $rows;
+    }
+
+    private function humanizeKey(string $key): string
+    {
+        return str($key)
+            ->replace(['_', '-'], ' ')
+            ->title()
+            ->toString();
     }
 }

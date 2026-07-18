@@ -1,58 +1,83 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# NOMS - Notary Office Management System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+NOMS adalah sistem informasi administrasi Notaris/PPAT berbasis Laravel untuk mengelola pengajuan berkas client, progress layanan, dokumen privat, appointment, repertorium, audit trail, maintenance, backup, dan laporan operasional.
 
-## About Laravel
+Status kandidat: `NOMS v1.0.0-rc.1`.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur Utama
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Public home dan tracking berkas tanpa login.
+- Login/register dengan role client, staff, admin, dan notary.
+- Pengajuan berkas dinamis dengan data pihak, transaksi, dokumen, dan workflow layanan.
+- Dashboard client, staff/admin, dan notaris.
+- Progress berkas dengan catatan publik/internal terpisah.
+- Permintaan dokumen tambahan dan verifikasi dokumen.
+- Private document storage dengan preview/download terotorisasi.
+- Appointment, jadwal alternatif, cancel, reject, dan complete.
+- Repertorium digital, periode bulanan, lock/unlock, export PDF/XLSX, dan laporan NIHIL.
+- Notifikasi database dan audit trail.
+- Maintenance Center dengan re-authentication, backup, dan restore dry-run.
+- Session/device management berbasis database session.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Requirement
 
-## Learning Laravel
+- PHP 8.4 atau kompatibel dengan constraint Composer project.
+- Composer 2.x.
+- Node.js dan npm.
+- MySQL/MariaDB untuk development/production.
+- Ekstensi PHP umum Laravel, termasuk PDO, mbstring, openssl, fileinfo, dan zip jika ingin archive ZIP.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Instalasi Singkat
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+npm run build
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Detail lengkap ada di [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
-## Contributing
+## Testing
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+php artisan optimize:clear
+php artisan migrate:status
+php artisan route:list
+php artisan test
+php artisan noms:audit-status-values
+php artisan noms:audit-repertorium-data
+composer audit
+composer check-platform-reqs
+npm audit
+```
 
-## Code of Conduct
+Jangan menjalankan `migrate:fresh`, `db:wipe`, restore apply, atau dependency auto-fix pada database/project utama tanpa izin eksplisit.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Role
 
-## Security Vulnerabilities
+- `client`/`user`: membuat pengajuan, melihat status, upload dokumen tambahan, appointment.
+- `staff`: operasional berkas, progress, dokumen, appointment, repertorium sesuai kewenangan.
+- `admin`: monitoring dan operasional kantor.
+- `notary`: pemilik/pengawas sistem, approval staff, audit, repertorium period, maintenance.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Catatan Keamanan
 
-## License
+- Dokumen sensitif disimpan di private storage dan diakses melalui route terotorisasi.
+- Tracking publik tidak menampilkan dokumen pribadi, catatan internal, atau metadata staff.
+- Session aktif dikelola dari tabel `sessions`; session ID asli tidak ditampilkan.
+- `.env`, backup, log, dokumen user, screenshot sensitif, PDF/XLSX export, dan file private tidak boleh masuk Git.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Known Issues RC
+
+- Template PPAT belum divalidasi final.
+- Empat data repertorium legacy belum dimigrasikan ke periode.
+- Dua puluh lima pengajuan legacy belum memiliki `service_code`.
+- Social login belum aktif penuh.
+- Pembayaran belum tersedia.
+- Chat real-time belum tersedia.
+- Renderer PDF/XLSX internal memiliki batas pengujian yang harus dicatat.
+- `resources/views/user/dashboard.blade.php` masih non-UTF8 dan belum dikonversi.

@@ -17,9 +17,10 @@
 <body>
 <main>
     <section>
-        <a href="{{ $user->role === 'notary' ? route('notaris.dashboard') : ($user->role === 'user' ? route('user.dashboard') : route('admin.dashboard')) }}">Kembali ke Dashboard</a>
+        <a href="{{ $user->hasRole('notary') ? route('notaris.dashboard') : ($user->hasRole('user') ? route('user.dashboard') : route('admin.dashboard')) }}">Kembali ke Dashboard</a>
         <h1>Profil Akun</h1>
         <p>Email dan role tidak dapat diubah dari halaman profil dasar.</p>
+        <p><a href="{{ route('profile.sessions.index') }}">Kelola perangkat aktif</a></p>
     </section>
 
     @if(session('profile_message'))

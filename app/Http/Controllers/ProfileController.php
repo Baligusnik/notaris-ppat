@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Services\AuditTrailService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -41,11 +43,19 @@ class ProfileController extends Controller
             'password' => ['required', 'confirmed', Password::defaults()],
         ]);
 
-        $request->user()->update([
+        $request->user()->forceFill([
             'password' => Hash::make($validated['password']),
-        ]);
+            'remember_token' => Str::random(60),
+        ])->save();
 
-        $auditTrail->record($request, 'password.changed', 'success', 'user', (string) $request->user()->id);
+        $revoked = DB::table('sessions')
+            ->where('user_id', $request->user()->id)
+            ->where('id', '!=', $request->session()->getId())
+            ->delete();
+
+        $auditTrail->record($request, 'password.changed', 'success', 'user', (string) $request->user()->id, [
+            'other_sessions_revoked' => $revoked,
+        ]);
 
         return back()->with('profile_message', 'Password berhasil diperbarui.');
     }

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 use Throwable;
 use ZipArchive;
@@ -209,10 +210,6 @@ class BackupService
 
     private function findExecutable(string $name): ?string
     {
-        $command = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN' ? "where {$name}" : "command -v {$name}";
-        $output = shell_exec($command);
-        $path = trim((string) strtok((string) $output, PHP_EOL));
-
-        return $path !== '' ? $path : null;
+        return (new ExecutableFinder())->find($name);
     }
 }

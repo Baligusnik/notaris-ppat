@@ -22,6 +22,7 @@ use App\Http\Controllers\Notaris\StaffApprovalController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProfileSessionController;
 use App\Http\Controllers\Public\ContactController;
 use App\Http\Controllers\User\AppointmentController as UserAppointmentController;
 use App\Http\Controllers\User\DashboardController as UserDashboardController;
@@ -58,11 +59,11 @@ Route::post('/dashboard/user/document-requests/{documentRequest}/upload', [Docum
     ->name('user.document-requests.upload');
 
 Route::get('/documents/{applicationDocument}/preview', [DocumentController::class, 'preview'])
-    ->middleware(['auth'])
+    ->middleware(['auth', 'throttle:120,1'])
     ->name('documents.preview');
 
 Route::get('/documents/{applicationDocument}/download', [DocumentController::class, 'download'])
-    ->middleware(['auth'])
+    ->middleware(['auth', 'throttle:80,1'])
     ->name('documents.download');
 
 Route::post('/dashboard/user/appointments', [UserAppointmentController::class, 'store'])
@@ -84,6 +85,18 @@ Route::post('/dashboard/user/appointments/{appointment}/cancel', [UserAppointmen
 Route::get('/profile', [ProfileController::class, 'show'])
     ->middleware(['auth'])
     ->name('profile.show');
+
+Route::get('/profile/sessions', [ProfileSessionController::class, 'index'])
+    ->middleware(['auth'])
+    ->name('profile.sessions.index');
+
+Route::post('/profile/sessions/{session}/revoke', [ProfileSessionController::class, 'revoke'])
+    ->middleware(['auth', 'throttle:10,1'])
+    ->name('profile.sessions.revoke');
+
+Route::post('/profile/sessions/revoke-others', [ProfileSessionController::class, 'revokeOthers'])
+    ->middleware(['auth', 'throttle:5,1'])
+    ->name('profile.sessions.revoke-others');
 
 Route::patch('/profile', [ProfileController::class, 'update'])
     ->middleware(['auth'])
@@ -146,19 +159,19 @@ Route::get('/dashboard/admin/repertorium/reports', [RepertoriumReportController:
     ->name('admin.repertorium.reports.index');
 
 Route::post('/dashboard/admin/repertorium/reports/monthly/exports/pdf', [RepertoriumReportController::class, 'exportMonthlyPdf'])
-    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->middleware(['auth', 'role:admin,staff,notary', 'throttle:6,1'])
     ->name('admin.repertorium.reports.monthly.pdf');
 
 Route::post('/dashboard/admin/repertorium/reports/monthly/exports/excel', [RepertoriumReportController::class, 'exportMonthlyExcel'])
-    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->middleware(['auth', 'role:admin,staff,notary', 'throttle:6,1'])
     ->name('admin.repertorium.reports.monthly.excel');
 
 Route::post('/dashboard/admin/repertorium/reports/annual/exports/pdf', [RepertoriumReportController::class, 'exportAnnualPdf'])
-    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->middleware(['auth', 'role:admin,staff,notary', 'throttle:6,1'])
     ->name('admin.repertorium.reports.annual.pdf');
 
 Route::post('/dashboard/admin/repertorium/reports/annual/exports/excel', [RepertoriumReportController::class, 'exportAnnualExcel'])
-    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->middleware(['auth', 'role:admin,staff,notary', 'throttle:6,1'])
     ->name('admin.repertorium.reports.annual.excel');
 
 Route::get('/dashboard/admin/repertorium/archive', [RepertoriumController::class, 'archive'])
@@ -170,11 +183,11 @@ Route::get('/dashboard/admin/repertorium/periods/{period}/preview', [Repertorium
     ->name('admin.repertorium.periods.preview');
 
 Route::post('/dashboard/admin/repertorium/periods/{period}/exports/pdf', [RepertoriumExportController::class, 'exportPdf'])
-    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->middleware(['auth', 'role:admin,staff,notary', 'throttle:6,1'])
     ->name('admin.repertorium.exports.pdf');
 
 Route::post('/dashboard/admin/repertorium/periods/{period}/exports/excel', [RepertoriumExportController::class, 'exportExcel'])
-    ->middleware(['auth', 'role:admin,staff,notary'])
+    ->middleware(['auth', 'role:admin,staff,notary', 'throttle:6,1'])
     ->name('admin.repertorium.exports.excel');
 
 Route::get('/dashboard/admin/repertorium/exports/{export}/download', [RepertoriumExportController::class, 'download'])
@@ -234,27 +247,27 @@ Route::get('/dashboard/admin/operational-reports', [OperationalReportController:
     ->name('admin.operational-reports.index');
 
 Route::post('/dashboard/admin/operational-reports/monthly/pdf', [OperationalReportController::class, 'exportMonthlyPdf'])
-    ->middleware(['auth', 'role:admin,notary'])
+    ->middleware(['auth', 'role:admin,notary', 'throttle:6,1'])
     ->name('admin.operational-reports.monthly.pdf');
 
 Route::post('/dashboard/admin/operational-reports/monthly/excel', [OperationalReportController::class, 'exportMonthlyExcel'])
-    ->middleware(['auth', 'role:admin,notary'])
+    ->middleware(['auth', 'role:admin,notary', 'throttle:6,1'])
     ->name('admin.operational-reports.monthly.excel');
 
 Route::post('/dashboard/admin/operational-reports/annual/pdf', [OperationalReportController::class, 'exportAnnualPdf'])
-    ->middleware(['auth', 'role:admin,notary'])
+    ->middleware(['auth', 'role:admin,notary', 'throttle:6,1'])
     ->name('admin.operational-reports.annual.pdf');
 
 Route::post('/dashboard/admin/operational-reports/annual/excel', [OperationalReportController::class, 'exportAnnualExcel'])
-    ->middleware(['auth', 'role:admin,notary'])
+    ->middleware(['auth', 'role:admin,notary', 'throttle:6,1'])
     ->name('admin.operational-reports.annual.excel');
 
 Route::post('/dashboard/admin/operational-reports/staff/pdf', [OperationalReportController::class, 'exportStaffPdf'])
-    ->middleware(['auth', 'role:admin,notary'])
+    ->middleware(['auth', 'role:admin,notary', 'throttle:6,1'])
     ->name('admin.operational-reports.staff.pdf');
 
 Route::post('/dashboard/admin/operational-reports/staff/excel', [OperationalReportController::class, 'exportStaffExcel'])
-    ->middleware(['auth', 'role:admin,notary'])
+    ->middleware(['auth', 'role:admin,notary', 'throttle:6,1'])
     ->name('admin.operational-reports.staff.excel');
 
 Route::get('/dashboard/admin/operational-reports/exports/{export}/download', [OperationalReportController::class, 'download'])
